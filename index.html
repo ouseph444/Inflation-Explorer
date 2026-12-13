@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>INFLATION EXPLORER — Slow-Roll Cosmology Console</title>
+<title>INFLATION EXPLORER — Slow-Roll, Mukhanov–Sasaki, n_s–r, PBH &amp; Induced GW Console</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
 <!-- html2pdf for PDF export -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -90,6 +90,27 @@ body.theme-classic {
 .plot-modal-close:hover { color: var(--red); }
 .plot-modal-body { flex: 1; width: 100%; height: 100%; position: relative; }
 
+/* ── THEME FIXES ──────────────────────────────────────── */
+body.theme-light::before, body.theme-classic::before { display: none; }
+body.theme-light, body.theme-classic { background-image: none; }
+body.theme-light .logo, body.theme-light .logo span, body.theme-classic .logo, body.theme-classic .logo span { text-shadow: none; }
+body.theme-light .obs-card, body.theme-classic .obs-card { animation: none; }
+body.theme-light .computing-overlay { background: rgba(244,247,249,0.75); }
+.plot-card { box-shadow: 0 1px 0 rgba(255,255,255,0.02), 0 8px 24px rgba(0,0,0,0.18); }
+body.theme-light .plot-card, body.theme-classic .plot-card { box-shadow: 0 1px 3px rgba(20,40,60,0.08); }
+.plot-controls { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+
+/* ── CHIPS (n_s–r dataset toggles) ───────────────────── */
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none;
+  padding: 2px 9px; border-radius: 999px; font-size: 0.68rem; letter-spacing: 0.04em;
+  border: 1px solid var(--border2); color: var(--text-dim); background: transparent; transition: 0.15s;
+}
+.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; opacity: 0.35; }
+.chip.on { color: var(--text-bright); border-color: var(--amber-dim); background: rgba(232,160,32,0.10); }
+.chip.on i { opacity: 1; }
+.chip:hover { border-color: var(--amber); }
+
 /* ── EXTRA UI ─────────────────────────────────────────── */
 .btn-icon {
   background: transparent; border: 1px solid var(--border); color: var(--text-dim);
@@ -145,7 +166,7 @@ header {
   justify-content: space-between;
   padding: 14px 28px;
   border-bottom: 1px solid var(--border);
-  background: linear-gradient(90deg, rgba(15,22,29,0.98) 0%, rgba(12,16,20,0.98) 100%);
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
   position: sticky; top: 0; z-index: 100;
   backdrop-filter: blur(8px);
 }
@@ -263,7 +284,7 @@ select:focus, input[type="text"]:focus {
   box-shadow: 0 0 0 2px rgba(232,160,32,0.15), inset 0 1px 3px rgba(0,0,0,0.3);
 }
 
-select option { background: #0f1a24; }
+select option { background: var(--bg3); color: var(--text-bright); }
 
 .custom-expr-wrap { position: relative; }
 
@@ -439,7 +460,8 @@ input[type="range"]::-webkit-slider-thumb:active {
   position: absolute;
   left: 50%; bottom: calc(100% + 8px);
   transform: translateX(-50%);
-  background: #0a1a24;
+  background: var(--panel);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.25);
   border: 1px solid var(--cyan-dim);
   color: var(--text);
   font-size: 0.72rem;
@@ -795,9 +817,9 @@ input[type="range"]::-webkit-slider-thumb:active {
         <span class="tip" data-tip="Number of e-folds before end of inflation at which CMB observables are evaluated. Typically 50–60.">?</span>
       </div>
       <div class="n-selector">
-        <div class="n-btn active" id="nBtn50" onclick="setNstar(50)">N=50</div>
+        <div class="n-btn" id="nBtn50" onclick="setNstar(50)">N=50</div>
         <div class="n-btn" id="nBtn55" onclick="setNstar(55)">N=55</div>
-        <div class="n-btn" id="nBtn60" onclick="setNstar(60)">N=60</div>
+        <div class="n-btn active" id="nBtn60" onclick="setNstar(60)">N=60</div>
       </div>
 
       <div style="margin-top:12px">
@@ -824,9 +846,9 @@ input[type="range"]::-webkit-slider-thumb:active {
           <div class="obs-sub">Planck: 0.960–0.975</div>
         </div>
         <div class="obs-card" id="obs_r">
-          <div class="obs-label">r <span class="tip" data-tip="Tensor-to-scalar ratio.\nPlanck+BICEP: r < 0.064\nr = 16ε★">?</span></div>
+          <div class="obs-label">r <span class="tip" data-tip="Tensor-to-scalar ratio.\nBICEP/Keck 2018: r < 0.036 (95 %)\nr = 16ε★">?</span></div>
           <div class="obs-value" id="val_r">—</div>
-          <div class="obs-sub">Bound: r &lt; 0.064</div>
+          <div class="obs-sub">BK18: r &lt; 0.036 (95 %)</div>
         </div>
         <div class="obs-card" id="obs_eps">
           <div class="obs-label">ε★ <span class="tip" data-tip="First slow-roll parameter at pivot.\nε = ½(V'/V)²\nSlowroll requires ε≪1">?</span></div>
@@ -867,9 +889,9 @@ input[type="range"]::-webkit-slider-thumb:active {
         </div>
         <div class="slider-row">
           <span class="slider-label" style="font-style:normal;font-size:0.72rem">N_k</span>
-          <input type="range" id="msNk" min="10" max="80" step="5" value="30"
+          <input type="range" id="msNk" min="20" max="300" step="10" value="120"
                  oninput="syncManual('msNk'); scheduleMS()"/>
-          <input type="number" class="manual-input" id="msNkVal" value="30" step="5"
+          <input type="number" class="manual-input" id="msNkVal" value="120" step="10"
                  onchange="syncSlider('msNk'); scheduleMS()">
         </div>
         <div class="field-label" style="margin-top:6px">
@@ -878,10 +900,19 @@ input[type="range"]::-webkit-slider-thumb:active {
         </div>
         <div class="slider-row">
           <span class="slider-label" style="font-style:normal;font-size:0.72rem">x₀</span>
-          <input type="range" id="msX0" min="10" max="200" step="5" value="50"
+          <input type="range" id="msX0" min="20" max="300" step="10" value="100"
                  oninput="syncManual('msX0'); scheduleMS()"/>
-          <input type="number" class="manual-input" id="msX0Val" value="50" step="5"
+          <input type="number" class="manual-input" id="msX0Val" value="100" step="10"
                  onchange="syncSlider('msX0'); scheduleMS()">
+        </div>
+        <div class="field-label" style="margin-top:6px">
+          k range: log₁₀(k/k★)<sub>max</sub>
+          <span class="tip" data-tip="Modes from k★/100 up to this value. For PBH models use ~20 (scales that exit a few e-folds before the end).">?</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-label" style="font-style:normal;font-size:0.72rem">k<sub>max</sub></span>
+          <input type="range" id="msKmax" min="1" max="23" step="0.5" value="21" oninput="syncManual('msKmax'); scheduleMS()"/>
+          <input type="number" class="manual-input" id="msKmaxVal" value="21" step="0.5" onchange="syncSlider('msKmax'); scheduleMS()">
         </div>
         <!-- MS Observables -->
         <div class="obs-grid" style="margin-top:10px" id="msObsGrid">
@@ -906,9 +937,14 @@ input[type="range"]::-webkit-slider-thumb:active {
             <div class="obs-sub">Running of spectral index</div>
           </div>
           <div class="obs-card" style="grid-column:1/-1" id="obs_ms_PR">
-            <div class="obs-label">𝒫ℛ at pivot <span style="color:var(--cyan)">(MS)</span></div>
-            <div class="obs-value" style="font-size:1rem" id="val_ms_PR">—</div>
-            <div class="obs-sub">vs Aₛ = 2.1×10⁻⁹ (Planck)</div>
+            <div class="obs-label">𝒫ℛ(k★) with preset V₀ <span style="color:var(--cyan)">(MS)</span></div>
+            <div class="obs-value" style="font-size:0.95rem" id="val_ms_PR">—</div>
+            <div class="obs-sub">rescaling of V₀ that gives Aₛ = 2.1×10⁻⁹ (all MS plots use it)</div>
+          </div>
+          <div class="obs-card" style="grid-column:1/-1" id="obs_ms_fpbh">
+            <div class="obs-label">f_PBH,tot = ∫ f(M) d ln M <span style="color:var(--cyan)">(MS + Press–Schechter)</span></div>
+            <div class="obs-value" style="font-size:1rem" id="val_ms_fpbh">—</div>
+            <div class="obs-sub">δc = 0.414, γ = 0.2, σ = (4/9)√𝒫ℛ</div>
           </div>
         </div>
         <div class="error-msg" id="msError" style="margin-top:6px"></div>
@@ -952,7 +988,7 @@ input[type="range"]::-webkit-slider-thumb:active {
         <div class="eq-expr">N(φ) = ∫ V/V′ dφ</div>
       </div>
       <div class="eq-item">
-        <div class="eq-title">Spectral observables <span class="tip" data-tip="Evaluated at φ★ (N★ e-folds before end).\nPlanck 2018: n_s=0.965±0.004, r<0.064">?</span></div>
+        <div class="eq-title">Spectral observables <span class="tip" data-tip="Evaluated at φ★ (N★ e-folds before end).\nPlanck 2018: n_s=0.965±0.004\nBICEP/Keck 2018: r<0.036">?</span></div>
         <div class="eq-expr">nₛ = 1−6ε★+2η★ &nbsp; r=16ε★</div>
       </div>
       <div class="eq-item">
@@ -1034,22 +1070,23 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
       <div class="plot-card full-width">
         <div class="plot-header">
           <div>
-            <div class="plot-title">nₛ–r PLANE WITH PLANCK 2018 CONSTRAINTS</div>
-            <div class="plot-desc">Confidence contours + reference model trajectories</div>
+            <div class="plot-title">nₛ–r PLANE · PLANCK 2018 + BICEP/KECK</div>
+            <div class="plot-desc">68 % (filled) and 95 % (dotted) CL · reference models for N★ = 50–60 (○ N=50, ● N=60)</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="toggleLinLog('plotNsR')" title="Toggle Lin/Log">⬍</button>
+            <span class="chip on" data-set="planck" onclick="toggleNsrSet('planck')"><i style="background:#8a96a3"></i>Planck</span>
+            <span class="chip on" data-set="bk14" onclick="toggleNsrSet('bk14')"><i style="background:#e05040"></i>+BK14</span>
+            <span class="chip on" data-set="bao" onclick="toggleNsrSet('bao')"><i style="background:#4090e0"></i>+BK14+BAO</span>
+            <span class="chip" id="nsrLogBtn" onclick="toggleNsrLog()">log r</span>
             <button class="btn-icon" onclick="expandPlot('plotNsR', 'nₛ–r PLANE')" title="Enlarge Graph">⤢</button>
           </div>
         </div>
-        <div class="plot-body"><div id="plotNsR" style="height:340px"></div></div>
+        <div class="plot-body"><div id="plotNsR" style="height:430px"></div></div>
         <div class="planck-legend">
-          <span><div class="dot" style="background:rgba(100,180,255,0.6);border:1px solid #4af"></div>Planck 2018 1σ (approx.)</span>
-          <span><div class="dot" style="background:rgba(100,180,255,0.2);border:1px solid #4af"></div>Planck 2018 2σ (approx.)</span>
-          <span><div class="dot" style="background:#20d090;border-radius:50%"></div>N=50 pivot</span>
-          <span><div class="dot" style="background:#e8a020;border-radius:50%"></div>N=60 pivot</span>
-          <span><div class="dot" style="background:#e05040;border-radius:50%"></div>N=55 pivot</span>
+          <span>Contours: Planck 2018 X (Fig. 8), digitised by K. Demirel — github.com/kdemirel/Planck-constraints-r-vs-ns-plot</span>
+          <span>◆ ✚ ★ your model, slow roll (N = 50 / 55 / 60) · ◯ exact MS (when enabled)</span>
         </div>
+      </div>
       </div>
 
       <!-- Power spectra -->
@@ -1088,8 +1125,8 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
             Mukhanov–Sasaki equation: &nbsp; u_k″ + (k² − z″/z) u_k = 0
           </div>
           <div style="font-size:0.68rem;color:var(--text-dim);font-family:var(--mono)">
-            z = aφ̇/H &nbsp;|&nbsp; Bunch-Davies IC: u_k = e^{-ikτ}/√(2k) &nbsp;|&nbsp;
-            𝒫ℛ(k) = k³|u_k|²/(2π²z²) &nbsp;|&nbsp; τ = conformal time
+            z = aφ̇/H, exact background (no slow-roll) &nbsp;|&nbsp; solved as ℛ″ + (3+ε₂−ε₁)ℛ′ + (k/aH)²ℛ = 0 in e-folds &nbsp;|&nbsp;
+            Bunch-Davies at k/aH = x₀ &nbsp;|&nbsp; 𝒫ℛ(k) = k³|ℛ_k|²/(2π²) at the end of inflation
           </div>
         </div>
       </div>
@@ -1099,7 +1136,7 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
         <div class="plot-header">
           <div>
             <div class="plot-title">RELATIVE ERROR: MS vs SR</div>
-            <div class="plot-desc">|𝒫ℛ(MS) − 𝒫ℛ(SR)| / 𝒫ℛ(SR) in percent</div>
+            <div class="plot-desc">exact MS vs slow-roll formula V/(24π²ε_V) at horizon crossing</div>
           </div>
           <div class="plot-controls">
             <button class="btn-icon" onclick="expandPlot('plotMSError', 'RELATIVE ERROR')" title="Enlarge">⤢</button>
@@ -1142,6 +1179,43 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
         </div>
       </div>
 
+      <!-- PBH abundance -->
+      <div class="plot-card full-width" id="pbhCard" style="display:none">
+        <div class="plot-header">
+          <div>
+            <div class="plot-title">PRIMORDIAL BLACK HOLES FROM THE MS SPECTRUM</div>
+            <div class="plot-desc" id="pbhStatus">𝒫ℛ(k) vs existing limits · f_PBH(M) vs existing limits</div>
+          </div>
+          <div class="plot-controls">
+            <button class="btn-icon" onclick="expandPlot('plotPBHps', 'CURVATURE POWER SPECTRUM')" title="Enlarge">⤢</button>
+            <button class="btn-icon" onclick="expandPlot('plotPBHf', 'PBH ABUNDANCE')" title="Enlarge">⤢</button>
+          </div>
+        </div>
+        <div class="plot-body" style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
+          <div id="plotPBHps" style="height:330px"></div><div id="plotPBHf" style="height:330px"></div>
+        </div>
+        <div class="planck-legend">
+          <span><div class="dot" style="background:rgba(110,130,150,0.35)"></div>excluded</span>
+          <span><div class="dot" style="background:#9664d2"></div>future (dotted)</span>
+          <span><div class="dot" style="background:#e05040"></div>PBH bound on 𝒫ℛ</span>
+          <span>M ↔ k and f(M) as in multimodal-pbh-gamma (γ = 0.2, g★ = 9.60 / 3.94)</span>
+        </div>
+      </div>
+
+      <!-- induced GWs -->
+      <div class="plot-card full-width" id="gwCard" style="display:none">
+        <div class="plot-header">
+          <div>
+            <div class="plot-title">SCALAR-INDUCED GRAVITATIONAL WAVES  Ω_GW h²(f)</div>
+            <div class="plot-desc" id="gwStatus">Kohri–Terada RD kernel, Ω_GW h² = 1.6×10⁻⁵ Ω_GW(η_c), f = 1.546×10⁻¹⁵ Hz (k / Mpc⁻¹)</div>
+          </div>
+          <div class="plot-controls">
+            <button class="btn-icon" onclick="expandPlot('plotGW', 'INDUCED GW SPECTRUM')" title="Enlarge">⤢</button>
+          </div>
+        </div>
+        <div class="plot-body"><div id="plotGW" style="height:330px"></div></div>
+      </div>
+
     </div>
 
     <!-- INFO SECTION -->
@@ -1160,7 +1234,7 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
         <div class="info-block">
           <h3>CMB Observables</h3>
           <p><code>nₛ = 1 − 6ε★ + 2η★</code> is the scalar spectral index (tilt of the power spectrum). Planck 2018: <code>nₛ = 0.965 ± 0.004</code>.</p>
-          <p style="margin-top:6px"><code>r = 16ε★</code> is the tensor-to-scalar ratio (gravitational waves). Current bound: <code>r &lt; 0.064</code> (Planck+BICEP/Keck).</p>
+          <p style="margin-top:6px"><code>r = 16ε★</code> is the tensor-to-scalar ratio (gravitational waves). Current bound: <code>r &lt; 0.036</code> (BICEP/Keck 2018, 95 % CL).</p>
         </div>
         <div class="info-block">
           <h3>E-folds &amp; Pivot Scale</h3>
@@ -1174,6 +1248,7 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
         <div class="info-block">
           <h3>MS vs Slow-Roll Accuracy</h3>
           <p>The slow-roll result <code>𝒫ℛ = H²/(8π²ε)</code> evaluated at horizon exit is accurate to ~1% for standard single-field models with <code>ε, |η| ≪ 1</code>. Deviations appear near features in V(φ) (e.g. bumps, steps) or when slow-roll is violated — exactly the physics the <em>Relative Error</em> and <em>Running nₛ(k)</em> plots diagnose. The tensor spectrum <code>𝒫T = 8k³/(2π²) × |v_k|²/a²</code> is solved analogously, with <code>a″/a = a²H²(2−ε)</code> replacing <code>z″/z</code>.</p>
+          <p style="margin-top:6px">PBHs: <code>σ = (4/9)√𝒫ℛ</code>, <code>β = erfc(δc/√2σ)</code> (Press–Schechter, δc = 0.414) and <code>f(M) ∝ β (M☉/M)^½</code>; induced GWs from the second-order kernel in radiation domination. The PBH bump preset is fine-tuned to 1 part in ~10⁵ below the amplitude that traps the field.</p>
         </div>
       </div>
     </div>
@@ -1200,6 +1275,53 @@ const PLANCK_1S_R      = 0.022;   // 1-sigma half-height in r
 const PLANCK_2S_NS     = 0.0084;
 const PLANCK_2S_R      = 0.055;
 const PLANCK_R_MAX     = 0.064;   // BICEP/Keck upper limit
+
+
+// Planck 2018 X, Fig. 8: 68%/95% CL contours in (n_s, r_0.002), digitised by K. Demirel,
+// github.com/kdemirel/Planck-constraints-r-vs-ns-plot (PLANCK Data.csv; 68/95 labels corrected by nesting)
+const NSR_CONTOURS = {"planck":{"ns68":[0.95828,0.95828,0.958387,0.958583,0.95874,0.959093,0.959406,0.95972,0.960166,0.960801,0.961405,0.961993,0.962463,0.96309,0.963678,0.964384,0.965011,0.965873,0.966813,0.967676,0.968303,0.969047,0.969557,0.96991,0.970184,0.970498,0.970772,0.971046,0.971281,0.971556,0.971712,0.97183,0.971948,0.972065,0.972183,0.972261,0.972261],"r68":[0.0,0.000631,0.003595,0.007331,0.011067,0.0157,0.020632,0.025414,0.031704,0.038364,0.044842,0.049774,0.05366,0.058143,0.061431,0.06442,0.066662,0.068156,0.068605,0.067409,0.065018,0.061581,0.057994,0.053809,0.050223,0.046785,0.042451,0.037818,0.032139,0.02661,0.021379,0.015849,0.011067,0.006285,0.002848,0.000307,0.0],"ns95":[0.975656,0.975656,0.975588,0.975596,0.975655,0.975588,0.975474,0.975405,0.975337,0.975245,0.975186,0.9748,0.974519,0.974149,0.973703,0.973155,0.972573,0.971313,0.969991,0.968736,0.967571,0.966103,0.964638,0.963466,0.962089,0.960771,0.959833,0.959038,0.958291,0.957548,0.957021,0.956264,0.955545,0.955104,0.954934,0.954794,0.954794],"r95":[0.0,0.000594,0.008172,0.016189,0.024456,0.033452,0.041095,0.045798,0.050937,0.057557,0.062442,0.0749,0.082876,0.091177,0.097829,0.104361,0.110077,0.118884,0.123927,0.126642,0.127227,0.123889,0.118527,0.113164,0.105047,0.095288,0.08635,0.076858,0.066643,0.056632,0.049035,0.037372,0.024503,0.013497,0.005738,0.000771,0.0]},"bk14":{"ns68":[0.959463,0.959463,0.959299,0.959218,0.959218,0.959245,0.959275,0.959354,0.959572,0.959844,0.960123,0.960497,0.960733,0.961096,0.961667,0.96232,0.963055,0.963817,0.964552,0.965423,0.966485,0.967573,0.968335,0.968961,0.969615,0.969968,0.970349,0.970594,0.970731,0.970867,0.970894,0.970839,0.970731,0.970486,0.970186,0.969887,0.969887],"r68":[0.0,0.000344,0.002731,0.005741,0.009373,0.013629,0.015695,0.01778,0.021931,0.026601,0.029919,0.03314,0.035609,0.037914,0.041442,0.044556,0.047462,0.049745,0.051717,0.052962,0.053378,0.052028,0.049953,0.046943,0.042584,0.039055,0.035423,0.031791,0.02847,0.02463,0.019648,0.0156,0.01176,0.007505,0.003665,0.000344,0.0],"ns95":[0.955236,0.955236,0.955339,0.955476,0.955606,0.955922,0.956223,0.956573,0.957071,0.957635,0.958423,0.959348,0.960684,0.961232,0.961886,0.962568,0.963242,0.964192,0.965175,0.9662,0.967434,0.968941,0.970723,0.971408,0.971991,0.97247,0.972847,0.973224,0.973841,0.974501,0.974683,0.974806,0.974697,0.974492,0.974354,0.974115,0.974],"r95":[0.0,0.003581,0.010676,0.015275,0.019669,0.02668,0.031859,0.036,0.04104,0.046022,0.052026,0.058173,0.065575,0.068449,0.071557,0.074196,0.07647,0.07841,0.079315,0.079449,0.078591,0.076536,0.0715,0.068633,0.065867,0.062587,0.059752,0.05662,0.049685,0.039488,0.031558,0.022031,0.013659,0.00729,0.004057,0.001215,0.0]},"bao":{"ns68":[0.962116,0.962116,0.961912,0.961753,0.96164,0.961572,0.961572,0.96164,0.961776,0.962003,0.962252,0.962729,0.963228,0.963931,0.964657,0.965473,0.966494,0.967469,0.968354,0.968898,0.969465,0.970077,0.970599,0.971075,0.971415,0.971665,0.971914,0.972119,0.972187,0.972209,0.972164,0.972028,0.971801,0.971529,0.971211,0.970939,0.9708],"r68":[0.0,0.000396,0.002991,0.006191,0.009477,0.012764,0.015877,0.020028,0.023574,0.027466,0.031531,0.035423,0.039834,0.043985,0.047185,0.050645,0.053153,0.054104,0.054104,0.053239,0.051682,0.048915,0.045888,0.041996,0.038882,0.03525,0.031618,0.026083,0.022623,0.019077,0.015012,0.011293,0.007747,0.004547,0.002039,0.000396,0.0],"ns95":[0.9581,0.958097,0.958,0.957973,0.958128,0.958251,0.958416,0.95868,0.958868,0.959074,0.959588,0.960547,0.961757,0.962693,0.963853,0.965209,0.966362,0.967077,0.968461,0.969763,0.970723,0.971476,0.972196,0.972778,0.973224,0.973601,0.973943,0.974474,0.974868,0.975211,0.975586,0.975789,0.975789,0.97556,0.975218,0.97501,0.9748],"r95":[0.0,0.000856,0.004427,0.010807,0.019173,0.023327,0.027429,0.033681,0.037082,0.039838,0.045711,0.053245,0.0631,0.068841,0.073755,0.077375,0.079056,0.079558,0.079292,0.077572,0.075455,0.073175,0.070438,0.067654,0.064982,0.062182,0.059177,0.053115,0.046299,0.038972,0.031471,0.025523,0.019057,0.012144,0.005036,0.001789,0.0]}};
+
+// ── nₛ–r contour data & panel controls ───────────────────────
+const NSR_SETS = [
+  { key:"planck", label:"Planck TT,TE,EE+lowE+lensing", short:"Planck 2018", color:"#8a96a3" },
+  { key:"bk14",   label:"+BK14", short:"+ BK14", color:"#e05040" },
+  { key:"bao",    label:"+BK14+BAO", short:"+ BK14 + BAO", color:"#4090e0" },
+];
+function hexA(hex, a) {
+  const h = hex.replace("#",""); const n = parseInt(h, 16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+function toggleNsrSet(key) {
+  state.nsrShow[key] = !state.nsrShow[key];
+  document.querySelector(`.chip[data-set="${key}"]`).classList.toggle("on", state.nsrShow[key]);
+  updatePlots();
+}
+function toggleNsrLog() {
+  state.nsrLog = !state.nsrLog;
+  document.getElementById("nsrLogBtn").classList.toggle("on", state.nsrLog);
+  updatePlots();
+}
+
+// ── theme-aware plot colours ─────────────────────────────────
+const PLOT_THEMES = {
+  dark:    { bg:"rgba(12,16,20,1)", font:"#7a9aaa", tick:"#5a7080", grid:"#15232d", zero:"#1c3040", leg:"rgba(12,16,20,0.8)", ann:"rgba(12,16,20,0.8)" },
+  light:   { bg:"#ffffff",          font:"#3d4f5c", tick:"#5a7080", grid:"#e4ebf0", zero:"#c8d4dd", leg:"rgba(255,255,255,0.85)", ann:"rgba(255,255,255,0.85)" },
+  classic: { bg:"#ffffff",          font:"#222222", tick:"#333333", grid:"#e6e6e6", zero:"#bbbbbb", leg:"rgba(255,255,255,0.9)", ann:"rgba(255,255,255,0.9)" },
+};
+function applyPlotTheme(name) {
+  const t = PLOT_THEMES[name] || PLOT_THEMES.dark;
+  PLT.plot_bgcolor = t.bg; PLT.font.color = t.font;
+  for (const ax of [PLT.xaxis, PLT.yaxis]) { ax.gridcolor = t.grid; ax.zerolinecolor = t.zero; ax.linecolor = t.zero; ax.tickfont.color = t.tick; }
+  PLT.legend.bgcolor = t.leg; PLT.legend.bordercolor = t.zero; PLT.legend.font.color = t.font;
+  PLT.annBg = t.ann;
+  document.querySelectorAll(".js-plotly-plot").forEach(gd => {
+    try { Plotly.relayout(gd, { plot_bgcolor:t.bg, "font.color":t.font,
+      "xaxis.gridcolor":t.grid, "yaxis.gridcolor":t.grid, "xaxis.tickfont.color":t.tick, "yaxis.tickfont.color":t.tick,
+      "xaxis.linecolor":t.zero, "yaxis.linecolor":t.zero, "legend.bgcolor":t.leg, "legend.font.color":t.font }); } catch (e) {}
+  });
+  if (computedData) updatePlots();
+  if (typeof msResult !== "undefined" && msResult) { updateMSPlot(); updateMSErrorPlot(); updateMSModePlot(); updateMSNsRunPlot(); updatePBHPlot(); updateGWPlot(); }
+}
 
 // ── PRESET DEFINITIONS ────────────────────────────────────────
 const PRESETS = {
@@ -1271,16 +1393,19 @@ const PRESETS = {
     phiMin: 0.01, phiMax: 25,
   },
   gaussian_bump: {
-    expr: "V0 * (1 - exp(-alpha*phi))**2 + A * exp(-1 * (phi - phi0)**2 / (2*sigma**2))",
-    latex: "V(φ) = V₀(1−e^{−αφ})² + A·e^{−(φ−φ₀)²/2σ²}",
+    // Starobinsky × (1 + A·Gaussian bump)  [cf. Mishra & Sahni, JCAP 04 (2020) 007]
+    // A tuned (exact MS solver) just below the trapping threshold A_c so that the
+    // MS spectrum gives f_PBH,tot = 1 with M_peak ~ 1e21 g (open asteroid window).
+    expr: "V0 * (1 - exp(-alpha*phi))**2 * (1 + A * exp(-1 * (phi - phi0)**2 / (2*sigma**2)))",
+    latex: "V(φ) = V₀(1−e^{−αφ})² [1 + A·e^{−(φ−φ₀)²/2σ²}]",
     params: {
-      V0:    { min:1e-12, max:1e-8,  val:1.5e-9,  log:true,  label:"V₀" },
-      alpha: { min:0.05,  max:2,     val:0.816,   log:false, label:"α" },
-      A:     { min:1e-13, max:1e-8,  val:2e-10,   log:true,  label:"A (bump)" },
-      phi0:  { min:1,     max:10,    val:4.0,     log:false, label:"φ₀" },
-      sigma: { min:0.05,  max:2,     val:0.3,     log:false, label:"σ" },
+      V0:    { min:1e-12, max:1e-8,  val:1e-10,  log:true,  label:"V₀" },
+      alpha: { min:0.05,  max:2,     val:0.816496580927726, log:false, label:"α" },
+      A:     { min:1e-4,  max:5e-3,  val:0.001607603888618839, log:true, label:"A (bump)" },
+      phi0:  { min:1,     max:10,    val:4.10,  log:false, label:"φ₀" },
+      sigma: { min:0.005, max:0.2,   val:0.0159,   log:false, label:"σ" },
     },
-    phiMin: 0.01, phiMax: 12,
+    phiMin: 0.01, phiMax: 7, Nstar: 55,   // tuning assumes N★ = 55
   },
   plateau: {
     expr: "V0 * phi**n / (1 + phi**n)",
@@ -1312,6 +1437,8 @@ let state = {
   Nstar: 60,
   showBothN: true,
   logV: true,
+  nsrShow: { planck: true, bk14: true, bao: true },
+  nsrLog: false,
 };
 
 let computedData = null;
@@ -1381,6 +1508,7 @@ function extractParams(exprStr) {
 function changeTheme() {
   const t = document.getElementById("themeSelect").value;
   document.body.className = t === "dark" ? "" : "theme-" + t;
+  applyPlotTheme(t);
   // Note: Plotly doesn't automatically restyle on CSS variable change 
   // without a full re-render, but for our lightweight approach, the main UI updates.
   // UX Suggestion: For a fully responsive theme, we could add a loop calling Plotly.relayout 
@@ -1682,12 +1810,12 @@ function computeInflation(Vfn, phiMin, phiMax, Nstar) {
   // Step 5: Find pivot field values for various N★
   const pivots = {};
   for (const Ns of [50, 55, 60]) {
+    // walk away from φ_end (both directions) and take the closest φ with N ≥ N★;
+    // this is the inflationary branch for large-field AND small-field/hilltop models
     let idx_star = -1;
-    // Find smallest phi with N >= Ns (or search other direction)
-    for (let i = 0; i < N_POINTS; i++) {
-      if (isFinite(N_arr[i]) && N_arr[i] >= Ns) {
-        idx_star = i;
-        break;
+    for (let dist = 1; dist < N_POINTS && idx_star < 0; dist++) {
+      for (const i of [idx_end + dist, idx_end - dist]) {
+        if (i >= 0 && i < N_POINTS && isFinite(N_arr[i]) && N_arr[i] >= Ns) { idx_star = i; break; }
       }
     }
     if (idx_star < 0) { pivots[Ns] = null; continue; }
@@ -1713,7 +1841,7 @@ function computeInflation(Vfn, phiMin, phiMax, Nstar) {
     for (let i = 0; i < N_POINTS; i++) {
       if (isFinite(eps[i]) && eps[i] > 0 && isFinite(V[i]) && V[i] > 0) {
         PR_arr[i] = norm * V[i] / (24*PI*PI*eps[i]);
-        PT_arr[i] = r * PR_arr[i];
+        PT_arr[i] = norm * 2*V[i]/(3*PI*PI);
       } else {
         PR_arr[i] = NaN;
         PT_arr[i] = NaN;
@@ -1866,8 +1994,8 @@ function updateSliderFill(input) {
   input.style.setProperty("--pct", pct);
   // Update domain display
   const id = input.id;
-  if (id === "phiMin") { document.getElementById("phiMinVal").textContent = parseFloat(input.value).toFixed(3); state.phiMin = parseFloat(input.value); }
-  if (id === "phiMax") { document.getElementById("phiMaxVal").textContent = parseFloat(input.value).toFixed(1); state.phiMax = parseFloat(input.value); }
+  if (id === "phiMin") { document.getElementById("phiMinVal").value = parseFloat(input.value).toFixed(3); state.phiMin = parseFloat(input.value); }
+  if (id === "phiMax") { document.getElementById("phiMaxVal").value = parseFloat(input.value).toFixed(1); state.phiMax = parseFloat(input.value); }
 }
 
 // ── SCHEDULE / DEBOUNCE UPDATE ────────────────────────────────
@@ -1936,10 +2064,10 @@ function updateObservables() {
   const phi_end  = d.phi_end;
 
   const nsOk = (ns >= 0.960 && ns <= 0.975);
-  const rOk  = (r < 0.064);
+  const rOk  = (r < 0.036);
 
   setObs("ns",  ns.toFixed(5),  nsOk, `Planck 2018: 0.960–0.975`);
-  setObs("r",   r.toFixed(5),   rOk,  `Planck+BK: < 0.064`);
+  setObs("r",   r.toFixed(5),   rOk,  `BK18: < 0.036`);
   setObs("eps", eps.toExponential(3), eps < 0.1, `Slow-roll: ε ≪ 1`);
   setObs("eta", eta.toExponential(3), Math.abs(eta) < 0.1, `Slow-roll: |η| ≪ 1`);
   document.getElementById("val_phi").textContent =
@@ -1967,6 +2095,7 @@ const PLT = {
     tickfont: { family: "'Share Tech Mono', monospace", color: "#5a7080" },
   },
   legend: { bgcolor: "rgba(12,16,20,0.8)", bordercolor: "#1c3040", borderwidth: 1, font: {color:"#7a9aaa"} },
+  annBg: "rgba(12,16,20,0.8)",
   margin: { l: 54, r: 20, t: 20, b: 44 },
   hovermode: "closest",
 };
@@ -1988,8 +2117,8 @@ const PLOTLY_CONFIG = { responsive: true, displayModeBar: false };
 function initPlots() {
   const emptyLayout = (yTitle, xTitle) => ({
     ...PLT,
-    xaxis: { ...PLT.xaxis, title: { text: xTitle, font:{color:"#5a7080",size:11} } },
-    yaxis: { ...PLT.yaxis, title: { text: yTitle, font:{color:"#5a7080",size:11} } },
+    xaxis: { ...PLT.xaxis, title: { text: xTitle, font:{color:PLT.font.color,size:11} } },
+    yaxis: { ...PLT.yaxis, title: { text: yTitle, font:{color:PLT.font.color,size:11} } },
   });
 
   Plotly.newPlot("plotV",     [], emptyLayout("V(φ) [CMB norm.]", "φ / Mₚₗ"), PLOTLY_CONFIG);
@@ -2031,7 +2160,7 @@ function updatePlots() {
     shapes.push({ type:"line", x0:d.phi_end, x1:d.phi_end, y0:0, y1:1,
       yref:"paper", line:{color:COLORS.red, width:1.5, dash:"dash"} });
     annotations.push({ x:d.phi_end, y:0.95, yref:"paper", text:"ε=1", showarrow:false,
-      font:{color:COLORS.red, size:10}, bgcolor:"rgba(12,16,20,0.7)" });
+      font:{color:COLORS.red, size:10}, bgcolor:PLT.annBg });
 
     const pivCols = {50:COLORS.green, 55:COLORS.red, 60:COLORS.amber};
     const showBoth = state.showBothN;
@@ -2042,14 +2171,14 @@ function updatePlots() {
       shapes.push({ type:"line", x0:piv[Ns].phi_star, x1:piv[Ns].phi_star,
         y0:0, y1:1, yref:"paper", line:{color:col, width:1.2, dash:"dot"} });
       annotations.push({ x:piv[Ns].phi_star, y:0.7 - 0.12*(Ns-50)/10, yref:"paper",
-        text:`N=${Ns}`, showarrow:false, font:{color:col, size:9}, bgcolor:"rgba(12,16,20,0.7)" });
+        text:`N=${Ns}`, showarrow:false, font:{color:col, size:9}, bgcolor:PLT.annBg });
     });
 
     const logV = document.getElementById("logVaxis").checked;
     Plotly.react("plotV", traces, {
       ...PLT,
-      xaxis: { ...PLT.xaxis, title:{text:"φ / Mₚₗ", font:{color:"#5a7080",size:11}} },
-      yaxis: { ...PLT.yaxis, title:{text:"V(φ) [CMB norm.]", font:{color:"#5a7080",size:11}},
+      xaxis: { ...PLT.xaxis, title:{text:"φ / Mₚₗ", font:{color:PLT.font.color,size:11}} },
+      yaxis: { ...PLT.yaxis, title:{text:"V(φ) [CMB norm.]", font:{color:PLT.font.color,size:11}},
                type: logV ? "log" : "linear" },
       shapes, annotations,
     }, PLOTLY_CONFIG);
@@ -2078,7 +2207,7 @@ function updatePlots() {
 
     Plotly.react("plotSR", traces, {
       ...PLT,
-      xaxis: { ...PLT.xaxis, title:{text:"φ / Mₚₗ", font:{color:"#5a7080",size:11}} },
+      xaxis: { ...PLT.xaxis, title:{text:"φ / Mₚₗ", font:{color:PLT.font.color,size:11}} },
       yaxis: { ...PLT.yaxis, title:{text:"ε(φ)", font:{color:COLORS.amber,size:11}},
                side:"left", type:"log" },
       yaxis2: { ...PLT.yaxis, title:{text:"η(φ)", font:{color:COLORS.cyan,size:11}},
@@ -2117,8 +2246,8 @@ function updatePlots() {
 
     Plotly.react("plotN", traces, {
       ...PLT,
-      xaxis: { ...PLT.xaxis, title:{text:"φ / Mₚₗ", font:{color:"#5a7080",size:11}} },
-      yaxis: { ...PLT.yaxis, title:{text:"N (e-folds)", font:{color:"#5a7080",size:11}},
+      xaxis: { ...PLT.xaxis, title:{text:"φ / Mₚₗ", font:{color:PLT.font.color,size:11}} },
+      yaxis: { ...PLT.yaxis, title:{text:"N (e-folds)", font:{color:PLT.font.color,size:11}},
                range:[0, Math.min(150, Math.max(...Ndisp.filter(Boolean))*1.1)] },
       shapes, annotations,
     }, PLOTLY_CONFIG);
@@ -2134,91 +2263,81 @@ function updatePlots() {
     }];
     Plotly.react("plotPhase", traces, {
       ...PLT,
-      xaxis: { ...PLT.xaxis, title:{text:"φ / Mₚₗ", font:{color:"#5a7080",size:11}} },
-      yaxis: { ...PLT.yaxis, title:{text:"dφ/dN", font:{color:"#5a7080",size:11}} },
+      xaxis: { ...PLT.xaxis, title:{text:"φ / Mₚₗ", font:{color:PLT.font.color,size:11}} },
+      yaxis: { ...PLT.yaxis, title:{text:"dφ/dN", font:{color:PLT.font.color,size:11}} },
       shapes: [{ type:"line", x0:phiArr[0], x1:phiArr[phiArr.length-1], y0:0, y1:0,
         line:{color:"#1c3040", width:1} }],
     }, PLOTLY_CONFIG);
   }
 
   // ── Plot 5: nₛ–r plane ──────────────────────────────────
+  // Planck 2018 X (Fig. 8) 68 % / 95 % CL contours, digitised by K. Demirel
+  // (github.com/kdemirel/Planck-constraints-r-vs-ns-plot). In that CSV the 68/95 header
+  // labels are swapped; here each dataset's inner contour is the 68 % one.
   {
-    // Build Planck contour ellipses
-    const theta = Array.from({length:200}, (_,i) => i * 2*PI/199);
-    const e1_ns = theta.map(t => PLANCK_NS_CENTER + PLANCK_1S_NS * Math.cos(t));
-    const e1_r  = theta.map(t => Math.max(0, PLANCK_R_CENTER + PLANCK_1S_R * (Math.sin(t)+1)/2));
-    const e2_ns = theta.map(t => PLANCK_NS_CENTER + PLANCK_2S_NS * Math.cos(t));
-    const e2_r  = theta.map(t => Math.max(0, PLANCK_R_CENTER + PLANCK_2S_R * (Math.sin(t)+1)/2));
-
-    // Reference model trajectories
-    const nArr = [50,52,54,56,58,60,62,64,66,68,70];
-    const staro_ns = nArr.map(n => 1 - 2/n);
-    const staro_r  = nArr.map(n => 12/(n*n));
-    const phi2_ns  = nArr.map(n => 1 - 2/n);
-    const phi2_r   = nArr.map(n => 8/n);
-    const phi4_ns  = nArr.map(n => 1 - 3/n);
-    const phi4_r   = nArr.map(n => 16/n);
-
-    const traces = [
-      // Planck contours
-      { x:e2_ns, y:e2_r, type:"scatter", mode:"lines", name:"Planck 2σ",
-        fill:"toself", fillcolor:"rgba(64,160,240,0.08)",
-        line:{color:"rgba(64,160,240,0.4)", width:1.2, dash:"dot"},
-        hoverinfo:"skip" },
-      { x:e1_ns, y:e1_r, type:"scatter", mode:"lines", name:"Planck 1σ",
-        fill:"toself", fillcolor:"rgba(64,160,240,0.22)",
-        line:{color:"rgba(64,160,240,0.6)", width:1.5},
-        hoverinfo:"skip" },
-      // Reference trajectories
-      { x:staro_ns, y:staro_r, type:"scatter", mode:"lines+markers", name:"Starobinsky",
-        line:{color:COLORS.cyan, width:1.5, dash:"dash"},
-        marker:{size:5, color:COLORS.cyan},
-        hovertemplate:"Starobinsky<br>n_s=%{x:.4f}  r=%{y:.4f}<extra></extra>" },
-      { x:phi2_ns, y:phi2_r, type:"scatter", mode:"lines+markers", name:"φ² chaotic",
-        line:{color:COLORS.orange, width:1.5, dash:"dash"},
-        marker:{size:5, color:COLORS.orange},
-        hovertemplate:"φ² Chaotic<br>n_s=%{x:.4f}  r=%{y:.4f}<extra></extra>" },
-      { x:phi4_ns, y:phi4_r, type:"scatter", mode:"lines+markers", name:"φ⁴ chaotic",
-        line:{color:COLORS.purple, width:1.5, dash:"dash"},
-        marker:{size:5, color:COLORS.purple},
-        hovertemplate:"φ⁴ Chaotic<br>n_s=%{x:.4f}  r=%{y:.4f}<extra></extra>" },
-    ];
-
-    // User model points
-    const pivCfg = {
-      50: { col: COLORS.green,  sym: "diamond", },
-      55: { col: COLORS.red,    sym: "cross"    },
-      60: { col: COLORS.amber,  sym: "star"     },
-    };
-    Object.entries(pivCfg).forEach(([Ns, cfg]) => {
-      const p = piv[parseInt(Ns)];
-      if (!p) return;
-      traces.push({
-        x:[p.ns], y:[p.r],
-        type:"scatter", mode:"markers",
-        name: `Your model  N=${Ns}`,
-        marker:{ size:18, color:cfg.col, symbol:cfg.sym,
-                 line:{color:"white", width:1.5},
-                 opacity: parseInt(Ns)===state.Nstar ? 1 : 0.5 },
-        hovertemplate:`N=${Ns}<br>nₛ=%{x:.5f}<br>r=%{y:.5f}<extra></extra>`,
+    const logR = !!state.nsrLog, rFloor = 1e-4;
+    const traces = [];
+    NSR_SETS.forEach(set => {
+      if (!state.nsrShow[set.key]) return;
+      const c = NSR_CONTOURS[set.key];
+      [["95", 0.13, 1.0, "dot"], ["68", 0.32, 1.6, "solid"]].forEach(([cl, a, w, dash]) => {
+        const ns = c["ns"+cl], r = c["r"+cl].map(v => logR ? Math.max(v, rFloor) : v);
+        traces.push({ x: ns, y: r, type:"scatter", mode:"lines", fill:"toself",
+          fillcolor: hexA(set.color, a), line:{color:set.color, width:w, dash},
+          name: `${set.short} ${cl}%`, legendgroup:set.key, hoverinfo:"name" });
       });
     });
 
+    // reference single-field models, N = 50 → 60 (thick segment) with N = 50, 60 end markers
+    const nArr = []; for (let n = 50; n <= 60; n += 0.5) nArr.push(n);
+    const refs = [
+      { name:"R² / Starobinsky", ns:n=>1-2/n, r:n=>12/(n*n), col:COLORS.cyan },
+      { name:"½m²φ²",            ns:n=>1-2/n, r:n=>8/n,      col:COLORS.orange },
+      { name:"λφ⁴",              ns:n=>1-3/n, r:n=>16/n,     col:COLORS.purple },
+      { name:"Linear φ (monodromy)", ns:n=>1-1.5/n, r:n=>4/n, col:COLORS.pink },
+    ];
+    refs.forEach(m => {
+      traces.push({ x:nArr.map(m.ns), y:nArr.map(m.r), type:"scatter", mode:"lines", name:m.name,
+        line:{color:m.col, width:4}, opacity:0.75, legendgroup:"ref",
+        hovertemplate:`${m.name}<br>nₛ=%{x:.4f}  r=%{y:.4f}<extra>N = 50–60</extra>` });
+      traces.push({ x:[m.ns(50), m.ns(60)], y:[m.r(50), m.r(60)], type:"scatter", mode:"markers",
+        marker:{size:6, color:m.col, symbol:["circle-open","circle"]}, showlegend:false, hoverinfo:"skip" });
+    });
+
+    // user model (slow roll) at N = 50, 55, 60
+    const pivCfg = { 50:{col:COLORS.green, sym:"diamond"}, 55:{col:COLORS.red, sym:"cross"}, 60:{col:COLORS.amber, sym:"star"} };
+    Object.entries(pivCfg).forEach(([Ns, cfg]) => {
+      const p = piv[parseInt(Ns)]; if (!p) return;
+      traces.push({ x:[p.ns], y:[logR ? Math.max(p.r, rFloor) : p.r], type:"scatter", mode:"markers",
+        name:`Your model (SR) N=${Ns}`,
+        marker:{ size: parseInt(Ns)===state.Nstar ? 17 : 12, color:cfg.col, symbol:cfg.sym,
+                 line:{color:PLT.font.color === "#7a9aaa" ? "white" : "#222", width:1.2},
+                 opacity: parseInt(Ns)===state.Nstar ? 1 : 0.55 },
+        hovertemplate:`slow roll, N=${Ns}<br>nₛ=%{x:.5f}<br>r=%{y:.5f}<extra></extra>` });
+    });
+    // exact Mukhanov–Sasaki result, if computed
+    if (typeof msResult !== "undefined" && msResult && msResult.ns_ms !== null) {
+      traces.push({ x:[msResult.ns_ms], y:[logR ? Math.max(msResult.r_ms, rFloor) : msResult.r_ms], type:"scatter", mode:"markers",
+        name:`Your model (exact MS) N=${state.Nstar}`,
+        marker:{ size:15, color:"rgba(0,0,0,0)", symbol:"circle", line:{color:COLORS.cyan, width:2.5} },
+        hovertemplate:"exact MS<br>nₛ=%{x:.5f}<br>r=%{y:.5f}<extra></extra>" });
+    }
+
+    const BK18 = 0.036;
     Plotly.react("plotNsR", traces, {
       ...PLT,
-      xaxis: { ...PLT.xaxis, title:{text:"nₛ", font:{color:"#5a7080",size:11}},
-               range:[0.93, 0.985] },
-      yaxis: { ...PLT.yaxis, title:{text:"r", font:{color:"#5a7080",size:11}},
-               range:[-0.004, 0.22] },
-      margin: { ...PLT.margin, b:50 },
+      xaxis: { ...PLT.xaxis, title:{text:"Primordial tilt  nₛ", font:{color:PLT.font.color,size:12}}, range:[0.935, 0.99], dtick:0.005 },
+      yaxis: { ...PLT.yaxis, title:{text:"Tensor-to-scalar ratio  r₀.₀₀₂", font:{color:PLT.font.color,size:12}},
+               type: logR ? "log" : "linear", range: logR ? [-3.6, -0.4] : [0, 0.34], exponentformat:"power" },
+      margin: { ...PLT.margin, b:50, r:10 },
+      legend: { ...PLT.legend, x:1.01, y:1, xanchor:"left", font:{size:10, color:PLT.font.color}, tracegroupgap:4 },
       shapes: [
-        { type:"line", x0:0.93, x1:0.985, y0:PLANCK_R_MAX, y1:PLANCK_R_MAX,
-          line:{color:COLORS.red, width:1, dash:"dot"} },
+        { type:"line", xref:"paper", x0:0, x1:1, y0:BK18, y1:BK18, line:{color:COLORS.red, width:1.2, dash:"dash"} },
+        { type:"line", yref:"paper", x0:1, x1:1, y0:0, y1:1, line:{color:PLT.yaxis.gridcolor, width:1} },
       ],
       annotations: [
-        { x:0.933, y:PLANCK_R_MAX, xanchor:"left", yanchor:"bottom",
-          text:`r = ${PLANCK_R_MAX} (Planck+BK limit)`,
-          showarrow:false, font:{color:COLORS.red, size:9} },
+        { xref:"paper", x:0.01, y:logR ? Math.log10(BK18) : BK18, xanchor:"left", yanchor:"bottom",
+          text:"BICEP/Keck 2018: r < 0.036 (95 %)", showarrow:false, font:{color:COLORS.red, size:10} },
       ],
     }, PLOTLY_CONFIG);
   }
@@ -2250,8 +2369,8 @@ function updatePlots() {
 
       Plotly.react("plotPS", traces, {
         ...PLT,
-        xaxis: { ...PLT.xaxis, title:{text:"N (e-folds from end)", font:{color:"#5a7080",size:11}} },
-        yaxis: { ...PLT.yaxis, title:{text:"Power Spectrum", font:{color:"#5a7080",size:11}},
+        xaxis: { ...PLT.xaxis, title:{text:"N (e-folds from end)", font:{color:PLT.font.color,size:11}} },
+        yaxis: { ...PLT.yaxis, title:{text:"Power Spectrum", font:{color:PLT.font.color,size:11}},
                  type:"log" },
         shapes: [
           { type:"line", x0:Nstar_val, x1:Nstar_val, y0:0, y1:1, yref:"paper",
@@ -2297,6 +2416,7 @@ document.getElementById("presetSelect").addEventListener("change", function() {
     updateSliderFill(document.getElementById("phiMin"));
     updateSliderFill(document.getElementById("phiMax"));
     document.getElementById("latexDisplay").textContent = preset.latex || preset.expr;
+    if (preset.Nstar) setNstar(preset.Nstar);
   } else {
     document.getElementById("latexDisplay").textContent = "Enter expression above…";
   }
@@ -2336,6 +2456,7 @@ function setNstar(n) {
   });
   updateObservables();
   updatePlots();
+  if (document.getElementById("enableMS")?.checked) scheduleMS();
 }
 
 // ── RESET ─────────────────────────────────────────────────────
@@ -2394,927 +2515,597 @@ function init() {
 window.addEventListener("load", init);
 
 
+// Existing limits & sensitivities: github.com/ouseph444/multimodal-pbh-gamma (fig1/data, fig1/Powerspectra)
+const CONSTRAINTS = {"ps":{"SKA":[[1196400.0,1160200.0,1142500.0,1074300.0,1041800.0,1010300.0,950060.0,950060.0,1010300.0,1091000.0,1214900.0,1291900.0,1438600.0,1986600.0,2388900.0,2701400.0,3673400.0,6792600.0,9822300.0,12560000.0,17080000.0,24698000.0,35714000.0,57509000.0,107990000.0,236460000.0,472150000.0,928410000.0,1716700000.0,3936500000.0,7058600000.0,11542000000.0],[0.088639,0.051946,0.017841,0.0053611,0.001611,0.00069127,0.00031013,0.00018175,0.00010187,4.7785e-05,2.4502e-05,1.1493e-05,5.391e-06,7.3628e-06,1.0992e-05,1.1493e-05,1.0992e-05,1.3136e-05,1.6412e-05,2.0504e-05,3.0612e-05,3.8247e-05,6.5263e-05,0.00012173,0.00024822,0.00063236,0.0015408,0.0035909,0.0073219,0.021319,0.041577,0.081086]],"ET":[[158150000000000.0,192100000000000.0,248980000000000.0,322700000000000.0,476150000000000.0,749640000000000.0,1180200000000000.0,2257000000000000.0,4316400000000000.0,1.4795e+16,5.411e+16,1.431e+17,5.2337e+17,1.0679e+18,3.9058e+18,1.0329e+19,1.9754e+19,3.4837e+19,5.852e+19,9.3638e+19],[0.92206,0.40958,0.1118,0.025948,0.0048502,0.001324,0.00044873,0.00012249,7.1311e-05,0.00012249,0.00029109,0.00058811,0.0016438,0.0035058,0.013557,0.04457,0.10034,0.20828,0.40958,0.78392]],"PIXIE":[[1.9563,2.2122,2.2813,3.0082,3.8468,5.5625,8.5536,13.153,21.508,27.503,39.77,65.032,120.25,267.39,760.29,2939.7,6146.9,11366.0,17478.0,26876.0,34368.0,49697.0,63550.0,91895.0,141310.0,204340.0,245720.0,314210.0,454360.0,546370.0,657010.0,893420.0,1142500.0,1291900.0,1460900.0],[1.0992e-05,6.1615e-06,6.1615e-06,3.7753e-06,2.2125e-06,9.0803e-07,3.8963e-07,1.5991e-07,5.4919e-08,3.3651e-08,2.0619e-08,1.2634e-08,1.0112e-08,1.0112e-08,1.0572e-08,1.3209e-08,1.8862e-08,3.2185e-08,5.742e-08,1.2241e-07,2.4961e-07,6.3589e-07,1.7709e-06,6.1615e-06,2.4502e-05,7.7987e-05,0.00018175,0.00046301,0.0012333,0.0027489,0.0058604,0.01428,0.031829,0.056785,0.074176]],"PTA":[[1626800.0,1868200.0,1868200.0,2112500.0,2112500.0,2112500.0,2112500.0,2246500.0,2660200.0,3054800.0,3248500.0,3248500.0,4417300.0,6006800.0,7223200.0,8423100.0,10445000.0,17080000.0,28361000.0,45669000.0,62102000.0,79412000.0,101550000.0,127870000.0,156150000.0,168620000.0,205910000.0,240120000.0,288740000.0],[0.096895,0.036378,0.026636,0.01493,0.010931,0.0080039,0.0058604,0.0051276,0.0057314,0.0061273,0.0044864,0.0034345,0.0028423,0.0031418,0.0037544,0.0046906,0.0059924,0.0064063,0.0080039,0.01195,0.01632,0.021319,0.023305,0.030443,0.043471,0.053116,0.056785,0.070946,0.096895]],"BBO":[[7290000000.0,8299400000.0,10081000000.0,11477000000.0,13066000000.0,14875000000.0,19280000000.0,24988000000.0,39340000000.0,80274000000.0,241690000000.0,943150000000.0,2337700000000.0,7038500000000.0,19861000000000.0,49229000000000.0,94145000000000.0,218700000000000.0,446260000000000.0,971600000000000.0,2257000000000000.0,5243200000000000.0,1.218e+16,2.046e+16,4.1749e+16,8.519e+16,1.8547e+17,4.0381e+17,7.7225e+17,1.3841e+18,2.8244e+18,6.1491e+18,1.176e+19,1.9754e+19],[0.92206,0.48175,0.22589,0.095055,0.037893,0.015106,0.0060219,0.0021544,0.00055714,0.0002104,9.8657e-05,3.1676e-05,1.5678e-05,6.9643e-06,3.2655e-06,1.6163e-06,1.2332e-06,1.4505e-06,2.1183e-06,3.447e-06,7.3514e-06,1.8441e-05,4.6259e-05,8.8539e-05,0.0002221,0.00055714,0.0015573,0.0043528,0.0097992,0.023287,0.055338,0.16328,0.45638,0.92206]],"STP":[[79261000.0,85792000.0,91041000.0,98543000.0,107940000.0,117760000.0,127460000.0,137970000.0,151720000.0,161640000.0,174960000.0,192400000.0,204980000.0,221870000.0,244950000.0,265140000.0,286980000.0,316840000.0,342950000.0,378630000.0,409830000.0,452470000.0,499540000.0,551510000.0,596960000.0,659060000.0,727630000.0,803330000.0,886910000.0,998760000.0,1102700000.0,1217400000.0,1370900000.0,1513600000.0,1671000000.0,1919400000.0,2248700000.0,2532300000.0],[3.2228e-09,4.8673e-09,7.5918e-09,1.1038e-08,1.7837e-08,3.0075e-08,5.0639e-08,7.666e-08,1.1836e-07,1.7356e-07,2.4756e-07,3.836e-07,5.5538e-07,8.0555e-07,1.2587e-06,1.83e-06,2.7342e-06,3.9583e-06,5.6632e-06,8.7982e-06,1.2958e-05,1.8828e-05,2.8679e-05,4.1897e-05,5.9714e-05,9.11e-05,0.00013514,0.00020047,0.00029314,0.00046606,0.00065673,0.00095006,0.0014608,0.00196,0.0027454,0.0041711,0.0060413,0.0078204]],"L_U":[[0.27362,0.39567,0.53804,0.77802,1.2722,1.8397,2.7857],[3.4729e-09,3.3216e-09,3.2125e-09,3.107e-09,3.107e-09,3.107e-09,3.107e-09]],"FIRAS":[[2.3525,2.5797,3.1989,4.6258,6.4865,9.0958,12.369,15.816,21.508,31.101,39.77,47.824,69.155,94.038,163.52,321.54,594.56,1169.1,1911.7,3997.4,8358.6,13668.0,25274.0,34368.0,49697.0,63550.0,86416.0,124960.0,150270.0,180700.0,192150.0],[0.074176,0.04545,0.024366,0.010455,0.0051276,0.0027489,0.0012894,0.00075566,0.00040511,0.00019868,0.00012173,9.3192e-05,5.9702e-05,4.5704e-05,3.9988e-05,3.9988e-05,3.9988e-05,4.0436e-05,4.3713e-05,5.2236e-05,6.8235e-05,0.00010187,0.00024822,0.00046301,0.001079,0.0022002,0.006698,0.017064,0.033278,0.064901,0.077554]],"PL_L":[[0.00010472,0.00018209,0.00035805,0.00090031,0.0022638,0.0077404,0.019463,0.066548,0.17794,0.25731,0.30942,0.42075,0.47579],[9.871e-10,1.1928e-09,1.4902e-09,1.8618e-09,2.0353e-09,2.2248e-09,2.1279e-09,2.0353e-09,1.8618e-09,1.629e-09,1.4253e-09,1.1408e-09,9.5467e-10]],"L_L":[[0.29097,0.42075,0.60842,0.8798,1.3529,1.8397,2.2122,2.8289],[1.7032e-09,1.7032e-09,1.5238e-09,1.2751e-09,1.0671e-09,9.1309e-10,8.3529e-10,8.3529e-10]],"PL_U":[[9.8475e-05,0.00013391,0.00017124,0.00026331,0.00038075,0.00066208,0.0010826,0.0020019,0.0047336,0.011193,0.033844,0.085099,0.20122,0.30942,0.45436],[5.185e-09,4.15e-09,3.7964e-09,3.4729e-09,3.0386e-09,2.5428e-09,2.5147e-09,2.4321e-09,2.3262e-09,2.2248e-09,2.1279e-09,2.1279e-09,2.1279e-09,2.6586e-09,3.8819e-09]],"LISA":[[10854000000.0,12274000000.0,14760000000.0,17211000000.0,22696000000.0,29023000000.0,44628000000.0,87755000000.0,319080000000.0,907260000000.0,1677600000000.0,4218300000000.0,12755000000000.0,30159000000000.0,85755000000000.0,243840000000000.0,509860000000000.0,1363300000000000.0,2096400000000000.0,3428000000000000.0],[0.088639,0.034794,0.017841,0.007003,0.003005,0.0012333,0.00057848,0.00027134,0.00012173,6.5263e-05,4.7785e-05,7.459e-05,0.00013913,0.00031013,0.0009441,0.0034345,0.0080039,0.030443,0.05937,0.096895]],"PBHDM":[[103920.0,377840.0,4995200.0,89801000.0,1427600000.0,13052000000.0,300050000000.0,3966800000000.0,202770000000000.0,3223600000000000.0,9452100000000000.0,1e+16,1e+17,1e+18,1e+20],[0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01,0.01]]},"fpbh":{"EGg":[[1174804684008558.5,1447772123750262.0,1678019825610578.0,2024766429747826.8,2331086099865374.0,2665803926460021.5,3048583479923837.5,3486325885342247.0,3986923191983907.0,4559400658902747.0,5249176074599814.0,6333867656073645.0,7292095836110322.0,8339159035416297.0,9536568769927156.0,1.0905913116334892e+16,1.2471879957088004e+16,1.4262702077741208e+16,1.6310666175293938e+16,1.8652694954419908e+16,2.1331012806187356e+16,2.4393907070780144e+16,2.789659860900985e+16,3.190223737813567e+16,3.648304096120916e+16,4.1721596576467416e+16,4.803350767510776e+16,5.795916851471346e+16,6.672760378649192e+16,7.630893950574024e+16,8.785344598954672e+16,1.0320070577228685e+17,1.2204501022327725e+17,1.2204501022327725e+17],[3.1641661820197256e-07,6.375392368497339e-07,1.0449592904797189e-06,1.7748348492379155e-06,2.865666391664924e-06,4.419945646965305e-06,6.850507342777857e-06,1.051476390480844e-05,1.645638165636251e-05,2.5505870971483216e-05,4.003535548484029e-05,6.799895915897621e-05,0.00011097416031484644,0.0001686823485914849,0.00026017222889076455,0.00040324291445230397,0.00061893285118844,0.0009499928220699422,0.0014581329141788307,0.002238071221189831,0.003435189441518789,0.005298366433268169,0.008132400906877394,0.01260446995886194,0.01934645408451492,0.02983957789496398,0.04780542062818672,0.08183120270246141,0.1317400765851102,0.20122419193910668,0.31127210014881934,0.5380355898427573,0.8461752892413998,1.0]],"Femto":[[1.1412612820145986e+17,1.7068476147904374e+17,2.639805245453422e+17,4.828212611975191e+17,1.0098823300387863e+18,2.112297867734862e+18,4.418140756919553e+18,8.641497145638414e+18,1.3364912776017115e+19,1.7478570311899628e+19,2.2104373533996585e+19,2.2104373533996585e+19],[0.4399580820111807,0.2838608459390396,0.18770373784449162,0.13226592221638453,0.12698808682280038,0.14298158527905439,0.1635751950175548,0.21103543840098574,0.3488347211669018,0.5759889208061231,0.8503052244911142,1.0]],"HSC":[[9.635427050834132e+21,1.0972929291203167e+22,1.2968902516716073e+22,1.5907901866580331e+22,1.9153937435990025e+22,2.2221542065559453e+22,2.6263635276533246e+22,3.878909771123447e+22,5.418398816541002e+22,7.29294982751457e+22,9.458155537233852e+22,1.13881089372714e+23,1.3211974960367712e+23,2.2221542065559456e+23,3.534981105030095e+23,4.847121108242677e+23,6.770880692315333e+23,1.0972929291203077e+24,1.7134481531430398e+24,3.3434401112557435e+24,6.057006845809358e+24,1.0972929291203078e+25,1.5907901866580202e+25,2.484055474186333e+25,3.7374952136427686e+25,5.623413251903399e+25,8.781089165095258e+25,1.1388108937271307e+26,1.7782794100388938e+26,2.5780439840196494e+26,4.1779933263874485e+26,5.418398816540958e+26,9.113336771445968e+26,1.532794279672629e+27,2.4840554741863124e+27,3.878909771123415e+27,5.418398816540958e+27,9.113336771445894e+27,1.2266189715032316e+28,2.063080285531643e+28,2.5780439840196283e+28,2.7768242098727343e+28],[0.9999999999999998,0.8306752667994506,0.6533800605002649,0.4813538557689473,0.370442135515571,0.2978061411935289,0.23424387643090366,0.1357379924705311,0.0821659617706992,0.05547225610637769,0.037450680685987996,0.02945739326833069,0.024738019579044965,0.013426477404506367,0.009064544211966709,0.007287175714195927,0.006254729477281429,0.005547225610637764,0.005368560107280193,0.005731837096056102,0.006825323221570906,0.008490044226924358,0.010109724865359932,0.012575523303816203,0.015305027815424043,0.018626968498386035,0.02317015344636325,0.02641197927799072,0.03285395649572489,0.037450680685987996,0.04607943114113271,0.05195649077299146,0.06605492644169902,0.08966163107984831,0.12170489804411991,0.1651997853433951,0.2193977793344653,0.339473350846386,0.45084622334168617,0.761231213326088,0.9264556720585324,1.0109724865359926]],"EROS1":[[4.277069278157647e+24,4.277069278157647e+24,5.802001674520144e+24,6.919219030585129e+24,9.279454783001098e+24,1.1443771057754007e+25,1.7847942854217186e+25,2.84495911553572e+25,4.736980601443211e+25,6.805034094333051e+25,9.148455542394582e+25,1.260515154519003e+26,1.6060445663461348e+26,1.6060445663461348e+26],[1.0,0.7632576993998996,0.5792028784475572,0.4374660682813495,0.34127495292461885,0.27412680966946884,0.24508560584181344,0.24736336058230673,0.29019589627210546,0.37599593004465964,0.5191640420998243,0.6998331148284176,0.8530697069343857,1.0]],"EROS2":[[1.0154739955560521e+26,1.222184432942057e+26,1.53423843280058e+26,2.17202511032406e+26,3.2883025564106544e+26,5.195401525733159e+26,8.309286388057277e+26,1.328949070380285e+27,2.1254600565976592e+27,3.39936311547241e+27,5.436785111517025e+27,8.695344199704793e+27,1.3906933822190738e+28,2.2242110708091205e+28,3.5573009484060253e+28,5.689383621729258e+28,9.099338645976872e+28,1.4553063969520636e+29,2.3275501565665803e+29,3.7225767320746264e+29,5.9537181130503034e+29,9.522103080977506e+29,1.5229213974040094e+30,2.4356904802934667e+30,3.895531395057508e+30,6.230333850978593e+30,9.964509577281181e+30,1.5936778588539354e+31,2.5488551123398604e+31,4.076521705818924e+31,6.519801434596755e+31,1.0427470724832127e+32,1.6677217367427192e+32,2.6672774871289627e+32,4.2659210086451815e+32,6.822717973595203e+32,1.0203920945308873e+33,1.4270585987208636e+33,1.9957977478446417e+33,2.98487531225052e+33,4.7738723714201196e+33,7.635112034688438e+33,1.2211247232171762e+34,1.9530107520066332e+34,3.0205203926227653e+34,3.0205203926227653e+34],[0.5080503880881357,0.39673741306521354,0.2892725502950118,0.21291609684049564,0.16270867545789183,0.14211628196341503,0.12127499323376986,0.10941188440420128,0.10291581070056388,0.10065046201005352,0.09981387132647372,0.10320254097937923,0.10730166527538207,0.11218611676842397,0.11664206167593884,0.11664206167593884,0.11094454468675773,0.09981387132647372,0.08930160544264144,0.0798964776002837,0.06952053265455356,0.05998928371401743,0.05090782198497868,0.043928371370433573,0.03963130207051094,0.03655930295016866,0.03467690916146267,0.0341978597269578,0.034580565411221995,0.03526063473194377,0.03801140989972441,0.04284207376896644,0.04882701267625238,0.05595854392667785,0.05292984090016135,0.052782784559349094,0.060626874775951044,0.08151308443180963,0.11088282804357627,0.14054347052186897,0.17754445136193064,0.23061441129719779,0.2987153164925857,0.3978427498282464,0.5225453054541049,1.0]],"WD":[[1.2780352503362707e+19,1.4533988396054071e+19,1.8817171567476023e+19,2.3638132095164195e+19,2.842721093540094e+19,3.476474794372035e+19,4.111274226712092e+19,5.0278380296946205e+19,6.252732473118605e+19,7.646711064319812e+19,9.042989803563688e+19,1.1826379697367723e+20,1.4658301156364101e+20,1.7103855230676114e+20,1.7103855230676114e+20],[0.08709328046329114,0.07939789317832302,0.09981387132647372,0.12609194121338846,0.1547022775953288,0.18796503350978788,0.22397491963056057,0.2721320844663605,0.33714610212321666,0.41364475301860776,0.48970044361807824,0.6473845715844462,0.7927311397586824,0.9102862298636806,1.0]],"GW":[[1.4343408276239126e+31,1.8915770418924937e+31,2.494570074632891e+31,3.5254154254119963e+31,4.982242851430812e+31,6.570471964122789e+31,1.0663431800688972e+32,1.8545576721087664e+32,2.8086514947098888e+32,3.9692864933906276e+32,5.2346074649702884e+32,7.397734018635923e+32,7.927598209437666e+32,9.103899772689574e+32,9.755968429665404e+32,1.1203564613486665e+33,1.2865955948248143e+33,1.3787482637398614e+33,1.5294995594311367e+33,1.818262795014913e+33,2.1615433436051542e+33,2.6600677862887645e+33,3.631498230739775e+33,4.469043606335283e+33,5.893676120872991e+33,7.508211203591549e+33,1.177105667243661e+34,1.6635277232095447e+34,2.19382366392483e+34,2.8931662522045745e+34,4.381581571124174e+34,5.981691822064019e+34,7.620338246242233e+34,1.004953397438036e+35,1.236729380030717e+35,1.420235993839378e+35,1.8729758982502724e+35,2.007128174638893e+35,2.3049470028767148e+35,2.470039296739028e+35,2.8365451424299463e+35,3.740773159612673e+35,4.295831223754378e+35,4.9332491213910485e+35,5.6652474517927806e+35,5.6652474517927806e+35,5.472646861048321e+35,5.6652474517927806e+35,7.471203363989442e+35,9.1943136149254e+35,1.0199612933803588e+36,1.2125257968681979e+36,1.2993732015687469e+36,1.39244106914337e+36,1.39244106914337e+36,1.492174941499707e+36,1.544689525854209e+36,1.7135847140386126e+36,1.773891442500067e+36,1.8363205647176193e+36,1.8363205647176193e+36],[0.476035177102769,0.4287815554053679,0.37040084065481194,0.3005149355805938,0.2595983511071174,0.21506840658310195,0.16734376455434535,0.12229274153735045,0.0971659695228968,0.08219955501688944,0.07100768187410268,0.05882744990749822,0.04873654189634035,0.04389871010494727,0.0387229306091308,0.034157389849834636,0.02889614810598057,0.02496179561647061,0.021563124542176983,0.018241769735267612,0.016091014564159224,0.014193839384092305,0.011759113286407595,0.010372681263888718,0.008415600883369812,0.007269775489453182,0.005539535192385283,0.00431028753921994,0.003424678050437308,0.0027785220516563427,0.0020305093531506452,0.0015799302394875125,0.0013089184799129556,0.0011073065717403705,0.000956541343406155,0.0008797947878972649,0.0007924619770498271,0.0008797947878972649,0.0009767520603231707,0.0011073065717403705,0.001281834655942089,0.0017540455317706565,0.0023505480094751234,0.003424678050437308,0.004401359401284911,0.005202733194318317,0.006972039170151984,0.008415600883369812,0.010591845156949957,0.01361252549054729,0.01786431545678581,0.0254892122184007,0.03275846143098868,0.04299036863427786,0.052987944347698754,0.06953840812942663,0.09125830912488891,0.23382932632381537,0.30686450147674993,0.3782270225421962,0.4470923880003968]],"UFD":[[2.60495614226993e+34,3.572848104061111e+34,4.90036794384185e+34,7.467597010666275e+34,1.0242241467529156e+35,1.4807378250999486e+35,2.25647410215242e+35,3.4386069480873856e+35,4.971251058497848e+35,9.351773311094922e+35,1.8543481194445086e+36,2.825813210801946e+36,4.306214253197904e+36,7.290979259120867e+36,1.2344573546811773e+37,1.784675458340056e+37],[0.9848293791151211,0.7254056149173207,0.5026258415779022,0.35907628389525315,0.2726996919207797,0.18895071850986278,0.13498653716025438,0.09071442425647885,0.06285506053101667,0.03973471702423127,0.022917433250993987,0.015401104484457676,0.010671261627347647,0.007623557431095831,0.004819339838088112,0.003773666230488077]],"XRY":[[1.8992681204209254e+34,3.0507560725288193e+34,4.41052861921694e+34,7.08454315821188e+34,1.0796028770999466e+35,1.6451905877536405e+35,2.0309176209047308e+35],[0.6823778108538618,0.5343192610951385,0.4057875844857743,0.3081744861401883,0.2488001411514966,0.19481686752693037,0.17774301026153522]],"Radio":[[2.2242999249444655e+34,2.471333708661638e+34,3.0507560725288193e+34,3.9696534880360165e+34,4.649001297161256e+34,5.738993843203046e+34,8.296958520834915e+34,1.0242241467529156e+35,1.2643610308011697e+35,1.4807378250999486e+35,1.7341443252900497e+35,1.876673724285473e+35],[0.9264137221514895,0.6823778108538618,0.4874912275993797,0.31774204678887774,0.24130849670617968,0.17774301026153522,0.12315624290759901,0.08533365191012465,0.07103171200532059,0.05912678055453257,0.05074510913628627,0.04773513710382029]],"CMB":[[1.9763334097194767e+35,1.9763334097194767e+35,2.400775502307884e+35,2.76398023994513e+35,2.941635179767683e+35,3.5845351465964275e+35,4.605578956788752e+35,4.8885713745539135e+35,5.497536391617654e+35,5.978425109218459e+35,6.83685992170009e+35,8.031201977776303e+35,9.561618314965446e+35,1.0456299054047339e+36,1.201130552284223e+36,1.3372300419802522e+36,1.529241282292032e+36,1.7963869015158813e+36,1.999934584261936e+36,2.2871027662584248e+36,2.6155050793110565e+36,2.991062282301035e+36,3.513575763198433e+36,3.911697239228097e+36,4.5950379214933953e+36,5.290204771165445e+36,6.049818859785937e+36,6.91850501434531e+36,7.911924760539829e+36,9.047988443550601e+36,1.0347178133306655e+37,1.1442590138586217e+37,1.3441514614072338e+37,1.6002913719569198e+37,1.7697074541198648e+37],[1.0,0.8461752892413998,0.6106442014245768,0.4406726897777332,0.3276217662578844,0.23658522301933987,0.1692379090196973,0.1325263727343098,0.09788876838412336,0.07698694538274041,0.05870964067983873,0.042533285229396756,0.03280613869983804,0.023165314937113428,0.017095934652210577,0.01291508094264712,0.009832968094530879,0.006979482110495183,0.0052726322502143624,0.004093294719306692,0.0030563457117032903,0.002293223838163329,0.0016516900136399457,0.0012477650770362251,0.0009426209970478225,0.0007024586547515527,0.0005453386782112318,0.00042130569107860533,0.0003270716178690058,0.0002539150205675482,0.0001971214686553457,0.00015731193649620438,0.00011977031033140433,8.619902361768816e-05,6.720900154812316e-05]]},"gw":{"LISA1":[[1.0035444171543151e-05,1.0221340221431894e-05,1.0532990671912504e-05,1.1297630383094744e-05,1.207740715110158e-05,1.3403697349981998e-05,1.475478016525945e-05,1.6390274876238616e-05,1.8597846501331055e-05,2.0730132067728498e-05,2.3541664177804244e-05,2.708373060197322e-05,3.173591726878249e-05,3.5846861299428224e-05,4.2215086295834846e-05,4.9329019937887565e-05,5.771086189698428e-05,6.767077379221342e-05,8.263095664871531e-05,9.618043042356908e-05,0.0001152689077249965,0.00013495606867102355,0.00016174016437710221,0.0001949753223080282,0.00023503980260886496,0.0003147434307015662,0.0003975656764112897,0.0004963505195985387,0.0006269612351286675,0.0007900932940619939,0.0010360075909844682,0.001339554435973621,0.0017320395164590135,0.002239521445349198,0.0028956939241389797,0.0037441227989616003,0.004841138566767676,0.006259576376379892,0.007814920077931227,0.009643429915230274,0.011899768596811513,0.014013772475607991,0.016599993319283485,0.018986413417349076,0.02483779125934377,0.029326265737758716,0.03526072889451758,0.041375859486925154,0.04777263062845161,0.05406906096671696,0.06306589451174513,0.07106371560044836,0.0788091686545287,0.08769097496518315,0.10351087187945748,0.11855516434457346,0.13381079986575284,0.15183349485684225,0.17064504916513124,0.19178727876892887,0.21554894488616033,0.24006378097258504,0.2664265785355609,0.3054917985856955,0.33597355708014953,0.37418453828232084,0.42303262938713215,0.47264824156381086,0.5284570026984282,0.5817250791340558,0.6387025804154491,0.7012607859998135,0.7721978536253042,0.8341498035831811,0.9020331326663138,0.9418092842354783,0.9868551435834759,0.9725515850882764],[4.7450502831057797e-07,2.560687812263873e-07,1.417342585134869e-07,7.819121178933695e-08,4.6542339522476074e-08,2.681309782062828e-08,1.581651081289004e-08,9.591208932826815e-09,5.586892002934984e-09,3.4396630005489727e-09,2.079806143942643e-09,1.1869042268981779e-09,6.786496574754732e-10,3.9635478977827896e-10,2.464843616927218e-10,1.3441559220086135e-10,7.613043518715196e-11,4.824219370913419e-11,2.455239520710827e-11,1.5018399632768802e-11,8.613290937738112e-12,5.1227198944055705e-12,3.0618558686665855e-12,1.7830663853287403e-12,1.07192169396798e-12,4.702042309388294e-13,2.678195119077632e-13,1.58907802903047e-13,9.753980028048311e-14,6.256122574207945e-14,3.9324346800546185e-14,2.7620843620325165e-14,2.0750859498279147e-14,1.7464263835644956e-14,1.6850980559462318e-14,1.8917052196577278e-14,2.5499623056267066e-14,3.965650931370173e-14,6.469510940970762e-14,1.0503353060926112e-13,1.7797907362421008e-13,2.84859450817895e-13,4.798179406424141e-13,7.642673875303548e-13,1.72724814294802e-12,3.3157856706446645e-12,5.957669754187218e-12,1.1044150874090325e-11,1.925814571461294e-11,3.278419902801573e-11,5.5026979464962175e-11,9.301570393469841e-11,1.4965464454898823e-10,2.6718105496060495e-10,4.698072226608589e-10,7.73968401675694e-10,1.3231217927422934e-09,2.238729032456287e-09,3.758583876309474e-09,6.324868886630627e-09,1.0643361369481419e-08,1.7772868853466812e-08,2.8540023133210092e-08,4.716160595722683e-08,8.224601784223788e-08,1.447317334635115e-07,2.576892841436699e-07,4.612780550401424e-07,7.913369692773725e-07,1.3501692900319397e-06,2.2852142343418256e-06,3.924136909400544e-06,7.160300204648088e-06,1.1871363122889586e-05,2.2184632359885832e-05,4.285118080915177e-05,0.00013013840135889576,7.235972757369348e-05]],"DECIGO_GW":[[0.010041,0.017133,0.032396,0.058789,0.09627,0.1452,0.2282,0.33034,0.41413,0.56364,0.78306,1.0879,1.5114,2.1215,3.0396,4.0529,6.6367,8.32,10.114],[6.682e-13,3.874e-13,2.051e-13,1.1363e-13,6.894e-14,4.5805e-14,3.9969e-14,5.0161e-14,7.9005e-14,1.5617e-13,4.646e-13,1.0524e-12,2.8591e-12,9.3148e-12,3.0347e-11,7.8781e-11,4.4271e-10,1.2586e-09,2.4878e-09]],"BBO_GW":[[0.010041,0.016443,0.024547,0.037407,0.05197,0.088673,0.12319,0.16767,0.2282,0.30428,0.45894,0.56364,0.66436,0.76714,0.90421,1.0879,1.3921,1.5748,2.1215,2.5788,3.1672,3.8106,4.9775,5.8669,7.2053,9.2204,10.01],[1.7644e-14,1.023e-14,6.7968e-15,4.7258e-15,3.2858e-15,2.3908e-15,2.6481e-15,3.9406e-15,7.7892e-15,1.9323e-14,6.5878e-14,1.1891e-13,2.051e-13,3.3805e-13,6.1017e-13,1.1525e-12,2.992e-12,5.6514e-12,1.6813e-11,4.5675e-11,1.1331e-10,2.8108e-10,9.1575e-10,1.8101e-09,5.3851e-09,1.7545e-08,2.6708e-08]],"ET":[[1.093046782658157,1.1899547924359566,1.1754432315423362,1.2142056350346504,1.2032250928499906,1.2284708465833236,1.2601793772718755,1.287227461000465,1.2752555076063832,1.3023505764865133,1.3053964541816214,1.3646407894544308,1.3646407894544308,1.3996163405163686,1.4299102851912504,1.4163104919253784,1.448699059335321,1.4746265050095702,1.4671297813031425,1.5062774127257748,1.5426974361593517,1.551733238672544,1.573635685199363,1.6196330656226485,1.6730434462471406,1.7392003407001253,1.7507899192449938,1.7476942605794739,1.8500062637010104,1.9148027855754095,2.041053182063013,2.12704924355724,2.318398281968315,2.552173923643325,2.8439139854473687,3.1430237613370036,3.4658731223180954,3.897881463156925,4.328738444450072,4.9629157253414125,5.478466227704031,6.898560877146371,8.930241250176369,11.56927264463836,14.959031793760207,19.34197931712098,25.0091161688678,32.33670563354863,41.81125491081721,54.06181622297468,69.90175204166249,90.38273738975037,116.86458464153722,149.35086379067837,186.460711382701,230.08818826449945,284.661385506979,348.87007137381244,412.5958407135887,481.547778343438,564.0462609937003,650.6638104118708,750.0209807617227,890.0099067168924,1004.5360585060215,1150.7799064195808,1296.1064360264716,1446.5158780988545,1666.102788690859,1892.945789078438,2213.3926012179154,2507.5127856490553,2829.9639743450707,3108.299264095314,3457.3229000777037,3840.5501155219404,4216.715690941407,4696.291659365092,5203.329251296677,5673.076301693589,6239.321181919955,6778.081113999573,7421.4482684254335,7923.102655688588,8553.602467234681,8801.33956215461,9352.470584417544,9663.393398525448,9945.258725637035,10008.004486586557],[0.007870921000187898,0.004903951962556878,0.0025499290046208122,0.0015240956461445073,0.0008821532829075066,0.0005467318276048892,0.000307473082253267,0.0001872772575338568,0.00010998243061880788,6.673245832287219e-05,3.901915709050241e-05,2.329484011503436e-05,1.400410252937227e-05,8.194659192283222e-06,4.968323335196732e-06,2.9234140895495766e-06,1.4104950377104438e-06,6.298309712866915e-07,3.548137135916148e-07,1.931889438805919e-07,1.0073532809983033e-07,5.534914409549657e-08,2.645713633474865e-08,1.1364268926873305e-08,5.379376341958757e-09,2.3297832389347975e-09,1.1960910172251148e-09,6.793635705153214e-10,3.3065755110603294e-10,1.722849241250654e-10,9.478949952694749e-11,5.590262916100171e-11,3.071928955255419e-11,1.493180268320756e-11,8.202188163152113e-12,4.41855393025223e-12,2.5761857375986907e-12,1.5146411584578115e-12,8.579729832953325e-13,5.25712795857975e-13,3.357026710853333e-13,2.3381799317481106e-13,2.2243233085959476e-13,2.6096297932364174e-13,3.4228436392223687e-13,4.672473081064061e-13,6.596573720417613e-13,9.510918232056277e-13,1.409284306033032e-12,2.1281094346242092e-12,3.2957039844814363e-12,5.2343328452395526e-12,8.579719646872938e-12,1.4322870320630118e-11,2.3262372186445894e-11,3.839811455205358e-11,6.72415992819271e-11,1.090390644754096e-10,1.7537783494267917e-10,2.8965977251029e-10,4.861343976191869e-10,8.150302942225961e-10,1.38213219858431e-09,2.528588837556248e-09,4.350052849351902e-09,7.420922293623984e-09,1.2341587086897331e-08,2.067231725617077e-08,3.597415631653462e-08,6.733175697928143e-08,1.2793427926233046e-07,2.1737014641830248e-07,3.8321110297105003e-07,6.730415202829226e-07,1.1596796369502847e-06,2.012221604272199e-06,3.337525193234759e-06,5.638013475102215e-06,9.58311077230102e-06,1.6051833916592094e-05,2.698899057634957e-05,4.7918319800334486e-05,8.606753206841507e-05,0.00014745245742900733,0.00024529255771613183,0.000417306774336719,0.000760767323290781,0.00149020361141236,0.0034567431792797455,0.008295767882577198]],"CE":[[4.815380643416256,5.045750177674986,5.321568202451521,5.540079375940471,5.497097841217281,5.805118757061205,5.873336574675259,6.03228846396605,6.299811737652394,6.626953952452572,6.7889055348815175,7.080523605708578,7.219741957708104,8.338699052855763,9.44536237029919,11.298390734983911,13.942627887267818,18.02884084694686,23.312614014561778,30.144920397585132,38.979593846023796,50.40347482631581,63.67018112359562,78.57133495768635,95.833731432838,115.53109361366037,139.27698934401332,167.90354141024744,200.0629009897241,235.6131291829293,287.938265110496,338.7481792453333,393.954280485432,453.2430862687555,521.4546596556733,599.9318474223298,682.20280572083,766.7456220821856,871.8923939545488,979.9427243413846,1101.383323960592,1237.8735982899,1391.278596658698,1463.5261463425586,1582.0699738777955,1737.0644453138095,1952.3322794189974,2189.15636236466,2420.5345930992503,2665.965622069227,2927.148717179988,3213.9197675917976,3517.8090813062313,3770.306839731099,4044.076647319068,4320.866022320874,4634.613075234073,4799.9291134888545,4913.402974414883,4971.1419530646135],[1.7726829798009503e-09,8.657011631009886e-10,3.637810641581294e-10,1.735946237329601e-10,9.086474872028093e-11,5.856272648965962e-11,3.331402646983969e-11,1.7426068109618757e-11,9.515218913136521e-12,5.089197496018863e-12,2.512302390708747e-12,1.6042848114299856e-12,9.232252686757343e-13,2.917050341214715e-13,1.4518995588113903e-13,8.080598880808743e-14,5.1690344312067297e-14,4.34157637341494e-14,5.114997789284588e-14,7.327121358080024e-14,1.1440523871430002e-13,1.808986009688683e-13,3.0083723135041836e-13,4.926450558702991e-13,8.013239509529613e-13,1.305926838833619e-12,2.1406208795897986e-12,3.6431485207638666e-12,6.116417591191369e-12,1.0038202109392446e-11,1.733040666495151e-11,2.974063539712875e-11,5.010098493036746e-11,8.51033496861748e-11,1.4483841836610072e-10,2.5767106528408783e-10,4.427783889551654e-10,7.518296701185235e-10,1.297421309096922e-09,2.202431995940487e-09,3.9358338260378065e-09,6.7606767431642874e-09,1.1612977591479096e-08,2.560572304117048e-08,5.035340167158326e-08,8.325589694702676e-08,1.3885658241375524e-07,2.578739075694387e-07,4.7039939388590297e-07,8.452781093712126e-07,1.6211153583153566e-06,3.1270757715312853e-06,5.819688443713932e-06,1.020680510867556e-05,1.755050004035828e-05,3.0255532803259114e-05,5.104775479664977e-05,8.312444741139514e-05,0.0001419385233086579,0.000231414360298955]],"HLVK":[[9.939444668174584,10.191356643561928,10.089834624451932,10.328310102153978,10.572422000628169,10.955542145773816,11.685680490974153,12.968952910999683,14.959031793760207,19.34197931712098,25.0091161688678,32.33670563354863,41.81125491081721,52.81355611830149,65.17070192939744,79.48529233679055,94.70565939115184,111.53019926922289,134.76240938206593,159.0066824559544,184.2954980194461,214.51549205695824,246.79138029239735,283.9234817150393,326.64245960973545,374.9917122615566,423.2455097013569,484.8630608352778,540.4537178623897,612.450942401405,682.6698413753015,766.2547824389866,861.1906427208562,967.8886711144444,1087.8061525516866,1222.5809236580951,1374.0537423754463,1544.293429089992,1733.3741053294393,1908.0969377694626,2116.8510722798655,2348.443820391374,2593.902969689467,2867.9935878237175],[8.148855502392031e-08,4.473290306571982e-08,2.542295543654221e-08,1.4496397275940936e-08,8.265975783439007e-09,4.482113577018928e-09,2.401978027298505e-09,1.3991087060828471e-09,8.489964182784188e-10,5.379382728503041e-10,4.461223151990001e-10,4.924660539780467e-10,7.040886786343749e-10,1.1216558512580594e-09,1.8705971253181664e-09,3.1967203662079025e-09,5.308741189892695e-09,8.80158549075173e-09,1.502308401287218e-08,2.5232742704862367e-08,4.264010083799567e-08,7.244879961719074e-08,1.2004978048579215e-07,2.071435648494187e-07,3.5467695347379435e-07,6.141367895478522e-07,1.0302023418000385e-06,1.7685836594122327e-06,2.8827173290763266e-06,4.832313073511747e-06,8.079637642026809e-06,1.3401966671764875e-05,2.2920694578145133e-05,3.956446317937382e-05,6.956956796622484e-05,0.00012403970633658953,0.00022424849990891903,0.0004091820996212764,0.0007256280506043174,0.0012772460416107518,0.002238830778392254,0.0038967134075492413,0.006674633392255544,0.00868856202453459]],"SKA1":[[1.6798821306308141e-09,1.7030475183650553e-09,1.7030475183650553e-09,1.7030475183650553e-09,1.7265323542195502e-09,1.7503410433483461e-09,1.7503410433483461e-09,1.7503410433483461e-09,1.7989479066156398e-09,1.7989479066156398e-09,1.7989479066156398e-09,1.84890457949041e-09,1.900248546102566e-09,1.953018331513979e-09,1.9799502370784566e-09,2.0072535306251305e-09,2.0629948378844473e-09,3.667011463843818e-09,5.606591119075831e-09,8.931602118073821e-09,1.5237005638237275e-08,2.2054358190902858e-08,3.105941764327426e-08,4.314636746563049e-08,7.462123862296618e-08,1.1253849818536417e-07,1.606748693303265e-07,2.113036812355918e-07,2.490476957456872e-07],[9.048293953303272e-07,3.6784682458583654e-07,1.652725091192232e-07,6.079496767083983e-08,2.5553224374706702e-08,4.5144189618533066e-09,1.4533084800039796e-09,6.979863818153361e-10,3.583369753503563e-10,1.0095701578236633e-10,2.1785084831691353e-11,3.6004756315087602e-12,6.360862810981561e-13,1.0512757569340775e-13,1.1646195454333981e-14,2.3509927652093955e-15,4.153435262340773e-16,2.6863485296626052e-15,1.422494749876068e-14,9.83470000497707e-14,7.76931315362394e-13,3.368250192926256e-12,1.460246116718293e-11,5.5403437520731325e-11,4.678576702558404e-10,2.8308257238252506e-09,1.2272551127595506e-08,3.336321073700528e-08,6.946702449715967e-08]],"THEIA":[[1.4850709811622747e-09,1.6570318457830696e-09,1.84890457949041e-09,2.1791642364353466e-09,2.94540474016501e-09,4.32202955482392e-09,5.8417470904971555e-09,8.572065914282795e-09,1.2927786272934266e-08,2.0038201342786566e-08,2.8609190937166156e-08,4.434453944008778e-08,7.462123862296618e-08,9.813446548990721e-08,1.6513680058292934e-07,2.2940072997770782e-07,3.4596602938686643e-07,4.1908762087488373e-07,5.217616068673597e-07,6.495901115678217e-07,7.248081170714355e-07,7.868841194705537e-07],[1.9247959444306605e-15,7.568455101261002e-16,3.634932751542538e-16,2.2793323403056977e-16,2.2793323403056977e-16,2.9759784555628483e-16,4.439795618660748e-16,7.080300761345133e-16,1.379135799687925e-15,3.06954088911358e-15,5.979002688549894e-15,1.520569253921241e-14,4.1337022703220736e-14,8.051828557024949e-14,2.857917172773544e-13,7.26820376163256e-13,2.2577255504652376e-12,4.700910753414772e-12,8.566073557194075e-12,1.90654996041083e-11,4.8487037084249593e-11,8.835384205759932e-11]],"Mu":[[2.5136645128877084e-07,2.689443871442682e-07,2.943084375396401e-07,3.3690934331854894e-07,5.28705947114309e-07,6.928430738177538e-07,9.714282635896506e-07,1.5591824309532897e-06,2.392285543258728e-06,4.108226543429974e-06,6.30333614153824e-06,9.891715296066557e-06,1.737392864170566e-05,3.051577885254275e-05,7.514961148078782e-05,0.00011793097253362701,0.00018094390694368338,0.0002839521123187458,0.0004356735426159152,0.0008959484277694176,0.00180143990659031,0.003704602401008216,0.005312543708093508,0.007448663780616634,0.013381039537259413,0.016762563038727085,0.02297900514449995,0.03295278574711243,0.04725557445444935,0.06054644857595714,0.0775754496158886,0.08880443254098003,0.10634451615137822],[8.464509757381301e-10,3.3604324781226404e-10,1.5436077602124857e-10,7.443803013251696e-11,2.0028993480555502e-11,1.0139888571417136e-11,4.02556224242294e-12,1.4500655402468678e-12,5.223345074266854e-13,1.7922296801258483e-13,7.469700129016334e-14,3.268351885250004e-14,1.235964603241815e-14,4.6739413444456975e-15,1.035339912051547e-15,5.776826059363342e-16,3.3838551534282473e-16,1.8880700341881531e-16,1.3433993325988988e-16,7.869145977415542e-17,6.170877255722865e-17,7.495687341281876e-17,1.003479016803445e-16,1.4805988432063709e-16,4.755812631573295e-16,1.1410777413022536e-15,3.017435594207204e-15,9.232284956295007e-15,2.9654904577898666e-14,7.841864000786475e-14,1.9752676116199453e-13,3.3721234791808715e-13,5.483588496740984e-13]],"NanGrav":[[2.788387709767316e-09,3.7688441469657796e-09,5.380901208070735e-09,7.076428556433757e-09,9.306218266784628e-09,1.2238616943330207e-08,1.5660136348949513e-08,1.8969981812054415e-08,2.1166573433344183e-08,2.4947442039728757e-08,2.56402309728924e-08,2.635225861217868e-08,2.7084059215274927e-08,2.7084059215274927e-08],[1.0413102534650185e-09,1.0413102534650185e-09,9.741472574999438e-10,1.3595721979941577e-09,3.6960280940984612e-09,1.6023485081433727e-08,6.498650251009252e-08,1.265839053017157e-07,2.6356597750309113e-07,1.8884769380671867e-07,2.8173764564390255e-07,5.133867718427221e-07,8.751629728048247e-07,1e-06]]}};
 // ═══════════════════════════════════════════════════════════════════════════
-// MUKHANOV–SASAKI EQUATION SOLVER
+// MUKHANOV–SASAKI SOLVER  (rewritten: exact background, exact pump field)
 // ═══════════════════════════════════════════════════════════════════════════
 //
-// The Mukhanov–Sasaki (MS) equation for scalar perturbations is:
+// Background (M_pl = 1, time = e-folds N_e counted FORWARD from the start):
+//   φ'' = −(3 − φ'²/2)(φ' + V_φ/V),   H² = V/(3 − ε₁),   ε₁ = φ'²/2,  ε₂ = 2φ''/φ'
+//   a = exp(N_e − N_end)  (a = 1 at the end of inflation, ε₁ = 1)
 //
-//   u_k'' + (k² - z''/z) u_k = 0       (primes = d/dτ)
-//
-// where:
-//   u_k  = z · R_k   (Mukhanov variable)
-//   z    = a φ̇ / H   (pump field)
-//   τ    = conformal time
-//   R_k  = scalar curvature perturbation
-//
-// Primordial scalar power spectrum:
-//   P_R(k) = k³/(2π²) × |u_k(τ→0)|² / z²
-//
-// Strategy:
-//   1. Reconstruct the full background trajectory φ(N), a(N), H(N) from
-//      the slow-roll solution computed by computeInflation().
-//   2. Convert conformal time τ from N via dτ/dN = 1/(aH).
-//   3. For each k-mode, integrate the MS equation using a 4th-order
-//      Runge-Kutta scheme in e-folds N, starting deep inside the horizon
-//      (k >> aH) with Bunch-Davies initial conditions.
-//   4. Extract |u_k|² after horizon exit (k << aH) to get P_R(k).
-//
-// Variables used during ODE integration (in terms of N as time):
-//   Let u = Re(u_k),  v = Im(u_k)
-//   du/dN = (du/dτ)(dτ/dN)  etc.
-//
-// We integrate the system as a 4-component real ODE:
-//   y = [Re u_k, Im u_k, Re u_k', Im u_k']   (prime = d/dτ)
-// Converted to N derivatives using dτ/dN = 1/(aH):
-//   dy[0]/dN = y[2] * (1/(aH))
-//   dy[1]/dN = y[3] * (1/(aH))
-//   dy[2]/dN = -(k² - z''/z) y[0] * (1/(aH))
-//   dy[3]/dN = -(k² - z''/z) y[1] * (1/(aH))
-//
-// z''/z in conformal time is computed from background quantities:
-//   z''/z = a²[2H² + 5Hφ̈/φ̇ + φ̈²/φ̇² - φ⃛/φ̇ + H̊φ̇/H]
-// In slow-roll: z''/z ≈ ν²-¼)/τ² ≈ (2+3ε+3/2η)·a²H²  (convenient formula)
-//
-// We compute z''/z directly from the background via:
-//   z''/z = a²H²(2 - ε + 3η - 4ε² + ...)    [exact to 2nd order]
-// For greater accuracy we use the full expression derived from:
-//   z = aφ̇/H,  φ̇ = -H'(N)/H × Mpl  (where H' = dH/dN)
-//
+// Scalar modes: the MS equation u'' + (k² − z''/z)u = 0 with z = aφ', written for
+//   R_k = u_k/z in e-folds (exact, no slow-roll expansion of z''/z):
+//   R'' + (3 + ε₂ − ε₁) R' + (k/aH)² R = 0
+// Tensor modes (h = 2v/a):  h'' + (3 − ε₁) h' + (k/aH)² h = 0
+// Bunch–Davies at k/aH = x₀:  u = 1/√(2k), u' = −i x₀ u  (phase irrelevant).
+// With R̂ = R z_ic √(2k):  P_R = x₀² H_ic² |R̂_end|² / (8π² ε₁,ic)
+// With ĥ = h a_ic √(2k)/2: P_T = 2 x₀² H_ic² |ĥ_end|² / π²
+// Modes are integrated to the end of inflation (needed for USR / bump models).
+// All k-modes are advanced together with RK4 on one uniform e-fold grid.
+// Verified against an independent Python (scipy DOP853) solver: P_R agrees to < 1e-3.
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ── MS STATE ─────────────────────────────────────────────────────────────
-let msTimer    = null;
-let msResult   = null;  // { kArr, PR_ms, ns_ms, r_ms, PR_pivot }
+let msTimer  = null;
+let msResult = null;
 
-// ── TOGGLE MS PANEL ───────────────────────────────────────────────────────
+// PBH / GW conventions (same as multimodal-pbh-gamma, fig1.ipynb)
+const MSUN_G   = 1.989e33;
+const PBH = { gamma: 0.2, gK: 9.60, gF: 3.94, deltaC: 0.414, deltaMax: 1.0 };
+const KSTAR_MPC = 0.05;                         // pivot k★ in Mpc⁻¹
+const OMEGA_R_H2_FAC = 1.6e-5;                  // Ω_GW h² today = 1.6e-5 Ω_GW(η_c)
+
 function onMSToggle() {
   const enabled = document.getElementById("enableMS").checked;
-  document.getElementById("msPanel").style.display     = enabled ? "" : "none";
-  document.getElementById("msPSCard").style.display    = enabled ? "" : "none";
-  document.getElementById("msErrorCard").style.display  = enabled ? "" : "none";
-  document.getElementById("msModeCard").style.display   = enabled ? "" : "none";
-  document.getElementById("msNsRunCard").style.display  = enabled ? "" : "none";
-  if (enabled) {
-    Plotly.newPlot("plotMSPS", [], {
-      ...PLT,
-      xaxis: { ...PLT.xaxis, title:{text:"k / k★  (pivot-normalised)", font:{color:"#5a7080",size:11}}, type:"log" },
-      yaxis: { ...PLT.yaxis, title:{text:"𝒫(k)", font:{color:"#5a7080",size:11}}, type:"log" },
-    }, PLOTLY_CONFIG);
-    Plotly.newPlot("plotMSError", [], {
-      ...PLT,
-      xaxis: { ...PLT.xaxis, title:{text:"k / k★", font:{color:"#5a7080",size:11}}, type:"log" },
-      yaxis: { ...PLT.yaxis, title:{text:"% relative error", font:{color:"#5a7080",size:11}} },
-    }, PLOTLY_CONFIG);
-    Plotly.newPlot("plotMSMode", [], {
-      ...PLT,
-      xaxis: { ...PLT.xaxis, title:{text:"N (e-folds from end)", font:{color:"#5a7080",size:11}} },
-      yaxis: { ...PLT.yaxis, title:{text:"|u_k(N)|", font:{color:"#5a7080",size:11}}, type:"log" },
-    }, PLOTLY_CONFIG);
-    Plotly.newPlot("plotMSNsRun", [], {
-      ...PLT,
-      xaxis: { ...PLT.xaxis, title:{text:"k / k★", font:{color:"#5a7080",size:11}}, type:"log" },
-      yaxis: { ...PLT.yaxis, title:{text:"nₛ(k)", font:{color:"#5a7080",size:11}} },
-    }, PLOTLY_CONFIG);
-    scheduleMS();
-  } else {
-    msResult = null;
-    updateMSObservables(null);
-  }
+  ["msPanel","msPSCard","msErrorCard","msModeCard","msNsRunCard","pbhCard","gwCard"].forEach(id => {
+    const e = document.getElementById(id); if (e) e.style.display = enabled ? "" : "none";
+  });
+  if (enabled) scheduleMS();
+  else { msResult = null; updateMSObservables(null); }
 }
 
 function scheduleMS() {
   clearTimeout(msTimer);
-  msTimer = setTimeout(runMS, 200);
-}
-
-// ── BACKGROUND RECONSTRUCTION ─────────────────────────────────────────────
-/**
- * Build a densely-sampled background trajectory for use by the MS solver.
- * Returns arrays indexed by N (e-folds from end of inflation).
- *
- * For each grid point we need:
- *   aH(N), z(N), z''(N)/z(N)  [in conformal time]
- *
- * In slow-roll the background equations give:
- *   H² = V/3         (Friedmann, M_pl=1)
- *   φ̇  = -V'/V × H  (slow-roll field eqn ≡ -√(2ε)·H)
- *   a   = a_end · exp(N)   normalized so a=1 at N=0
- *
- * Conformal time τ(N) = ∫ dN/(aH), integrated from N_max downward
- * (τ is negative during inflation, → 0 at end)
- *
- * z(N) = a(N) φ̇(N) / H(N) = a(N) × (-√(2ε(N)))   [M_pl=1]
- *
- * z''/z in conformal time (exact in slow-roll to all orders):
- *   z''/z = a²H² × f(ε,η,ξ²)
- * where the exact formula through second slow-roll order is:
- *   f = 2 + 2ε - η + (2ε² - 5εη/2 + η²/4 + ξ²/2)
- *
- * We compute ξ² = V'''V'/(V²) numerically and use the full expression.
- */
-function buildBackground(Vfn, d, Nstar) {
-  // Use the computedData arrays for ε(φ), η(φ), N(φ), etc.
-  const phi_arr = d.phi;
-  const eps_arr = d.eps;
-  const eta_arr = d.eta;
-  const N_arr   = d.N_arr;       // N = 0 at inflation end, positive during inflation
-  const V_arr   = d.V;
-  const dV_arr  = d.dV;
-  const d2V_arr = d.d2V;
-  const N_POINTS = phi_arr.length;
-
-  // We want N from 0 up to N_max = max(N_arr), sampled uniformly.
-  // The MS ODE needs a monotone, densely sampled grid in N.
-  // Since the phi grid may not map to uniform N spacing, we re-interpolate.
-
-  // Collect valid (N, eps, eta, V, dV, d2V) tuples, sorted by N ascending
-  const pts = [];
-  for (let i = 0; i < N_POINTS; i++) {
-    const Ni = N_arr[i];
-    if (!isFinite(Ni) || Ni < 0 || Ni > 200) continue;
-    if (!isFinite(eps_arr[i]) || eps_arr[i] <= 0) continue;
-    if (!isFinite(V_arr[i]) || V_arr[i] <= 0)    continue;
-    pts.push({ N: Ni, eps: eps_arr[i], eta: eta_arr[i], V: V_arr[i], phi: phi_arr[i] });
-  }
-  pts.sort((a,b) => a.N - b.N);
-
-  if (pts.length < 10) return null;
-
-  const N_max = pts[pts.length-1].N;
-  if (N_max < 10) return null;
-
-  // Uniform N grid: 0 → N_max with 2000 steps
-  const BG_N = 2000;
-  const dN   = N_max / (BG_N - 1);
-
-  // Linear interpolation helper
-  function interp(pts, Nq, key) {
-    if (Nq <= pts[0].N)               return pts[0][key];
-    if (Nq >= pts[pts.length-1].N)    return pts[pts.length-1][key];
-    let lo = 0, hi = pts.length - 1;
-    while (hi - lo > 1) {
-      const mid = (lo+hi)>>1;
-      if (pts[mid].N <= Nq) lo = mid; else hi = mid;
-    }
-    const t = (Nq - pts[lo].N) / (pts[hi].N - pts[lo].N);
-    return pts[lo][key] * (1-t) + pts[hi][key] * t;
-  }
-
-  // Build background arrays on uniform N grid
-  const bg_N    = new Float64Array(BG_N);
-  const bg_eps  = new Float64Array(BG_N);
-  const bg_eta  = new Float64Array(BG_N);
-  const bg_H    = new Float64Array(BG_N);   // H = √(V/3) / M_pl
-  const bg_aH   = new Float64Array(BG_N);   // a·H, normalized a_end=1
-  const bg_z    = new Float64Array(BG_N);   // z = a φ̇ / H = -a √(2ε)
-  const bg_zzpp = new Float64Array(BG_N);   // z''/z in conformal time / (aH)²
-
-  for (let i = 0; i < BG_N; i++) {
-    const Ni  = i * dN;
-    bg_N[i]   = Ni;
-    const eps = Math.max(1e-10, interp(pts, Ni, 'eps'));
-    const eta = interp(pts, Ni, 'eta');
-    const V   = interp(pts, Ni, 'V');
-    bg_eps[i] = eps;
-    bg_eta[i] = eta;
-
-    // H from Friedmann: H² = V/3
-    bg_H[i]   = Math.sqrt(V / 3.0);
-
-    // a(N) = exp(N) (choosing a_end = 1)
-    const a   = Math.exp(Ni);
-    bg_aH[i]  = a * bg_H[i];
-
-    // z = -a√(2ε)  (sign convention; |z| is what enters P_R)
-    bg_z[i]   = a * Math.sqrt(2.0 * eps);
-
-    // z''/z in conformal time, computed from background slow-roll parameters.
-    // The standard result to second order in slow-roll (Leach et al. 2002,
-    // Phys. Rev. D 65, 023512; eq. A7):
-    //
-    //   z''/z = a²H²[ 2 + 2ε - η + (5ε²/2 - 5εη/2 + η²/4 + ξ²/2) ]
-    //
-    // where ξ² = V'''V'/(V²) (third slow-roll param).  Since we don't track
-    // ξ² here (requires d³V/dφ³), we keep only the terms through first and
-    // leading second order in ε and η that dominate for most models:
-    //
-    //   z''/z / (aH)² ≈ 2 + 2ε - η   [first-order]
-    //
-    // Including the dominant second-order correction (Leach 2002):
-    //   f = 2 + 2ε - η + 5ε²/2 - 5εη/2
-    const f = 2.0 + 2.0*eps - eta + 2.5*eps*eps - 2.5*eps*eta;
-    bg_zzpp[i] = bg_aH[i] * bg_aH[i] * f;
-  }
-
-  // Conformal time τ(N): dτ/dN = 1/(aH),  τ → −1/(aH) at end of inflation.
-  // We integrate backward from N=N_max to N=0, so τ < 0 throughout.
-  // Boundary condition: at the end of inflation (N→0), τ_end ≈ −1/(aH_end).
-  const bg_tau = new Float64Array(BG_N);
-  bg_tau[BG_N-1] = -1.0 / bg_aH[BG_N-1];  // τ at N_max (deep in inflation, large |τ|)
-  for (let i = BG_N-2; i >= 0; i--) {
-    // dτ = -dN/(aH)
-    bg_tau[i] = bg_tau[i+1] - dN * 0.5 * (1.0/bg_aH[i] + 1.0/bg_aH[i+1]);
-  }
-
-  return { bg_N, bg_eps, bg_eta, bg_H, bg_aH, bg_z, bg_zzpp, bg_tau, N_max, dN, BG_N };
-}
-
-// ── BUNCH-DAVIES INITIAL CONDITIONS ───────────────────────────────────────
-/**
- * At conformal time τ = τ_ic (deep inside horizon, k|τ| >> 1):
- *   u_k(τ_ic)   = (1/√(2k)) × e^{−ikτ_ic}
- *   u_k'(τ_ic)  = (−ik/√(2k)) × e^{−ikτ_ic} + (z'/z) × u_k(τ_ic)
- * We track real and imaginary parts separately.
- * The z'/z correction is small if k|τ| >> 1, but we include it for accuracy.
- */
-function bunchDaviesIC(k, tau_ic, zppz_aH2, aH_ic) {
-  // z'/z = (z_dot/z) in conformal time; slow-roll: z'/z ≈ aH(1+ε-η/2)
-  // For BD IC deep inside horizon, this correction is O(1/(k|τ|)) and small
-  const kabs = k;
-  const phase = kabs * tau_ic;  // negative since tau < 0
-  const amp   = 1.0 / Math.sqrt(2.0 * kabs);
-
-  const Re_u  =  amp * Math.cos(phase);
-  const Im_u  =  amp * Math.sin(phase);
-  // u' = (-ik) × u  (leading order Bunch-Davies)
-  const Re_up = kabs * Im_u;   // Re[-ik × (Re+iIm)] = k × Im
-  const Im_up = -kabs * Re_u;  // Im[-ik × (Re+iIm)] = -k × Re
-
-  return [Re_u, Im_u, Re_up, Im_up];
-}
-
-// ── RK4 STEP FOR THE MS ODE ───────────────────────────────────────────────
-/**
- * One RK4 step for dy/dN = F(N, y)
- * State y = [Re_u, Im_u, Re_udot, Im_udot]   (dot = d/dN)
- *
- * The MS equation in conformal time:
- *   u'' + (k² - z''/z) u = 0   ('' = d²/dτ²)
- *
- * Converting to N (using dτ/dN = 1/(aH)):
- *   du/dN    = u' / (aH)                   [u' = du/dτ]
- *   du'/dN   = u'' / (aH)
- *            = -(k² - z''/z) u / (aH)
- *
- * So we track [u, u'] in τ but step in N:
- *   dy[0]/dN = y[2] × (1/(aH))
- *   dy[1]/dN = y[3] × (1/(aH))
- *   dy[2]/dN = -(k² - z''/z) × y[0] × (1/(aH))
- *   dy[3]/dN = -(k² - z''/z) × y[1] × (1/(aH))
- *
- * Here y[2],y[3] are u'_Re, u'_Im  (derivatives w.r.t. conformal time τ).
- */
-function msDeriv(N, y, k, bg, idx) {
-  // Interpolate background at N
-  // (idx is the floor index in the uniform bg grid)
-  const i0  = Math.max(0, Math.min(bg.BG_N-2, idx));
-  const aH  = bg.bg_aH[i0];
-  const zzpp= bg.bg_zzpp[i0];   // z''/z in conformal time
-
-  const ooaH = 1.0 / aH;
-  const coeff = k*k - zzpp;   // = k² - z''/z
-
-  return [
-    y[2] * ooaH,
-    y[3] * ooaH,
-    -coeff * y[0] * ooaH,
-    -coeff * y[1] * ooaH,
-  ];
-}
-
-function rk4Step(N, y, dN, k, bg, idx) {
-  const k1 = msDeriv(N,        y,                              k, bg, idx);
-  const k2 = msDeriv(N+dN/2,   y.map((v,i)=>v+0.5*dN*k1[i]), k, bg, Math.min(idx+1, bg.BG_N-2));
-  const k3 = msDeriv(N+dN/2,   y.map((v,i)=>v+0.5*dN*k2[i]), k, bg, Math.min(idx+1, bg.BG_N-2));
-  const k4 = msDeriv(N+dN,     y.map((v,i)=>v+    dN*k3[i]), k, bg, Math.min(idx+2, bg.BG_N-2));
-  return y.map((v,i) => v + dN/6*(k1[i] + 2*k2[i] + 2*k3[i] + k4[i]));
-}
-
-// ── SOLVE ONE K-MODE ─────────────────────────────────────────────────────
-/**
- * Integrate the MS equation for a single wavenumber k.
- * k is in units of k★ (pivot wavenumber), so k★=1 always.
- *
- * The pivot mode exits the horizon at N = N★ before end of inflation,
- * so k★ = (aH)★.
- *
- * For a general k: horizon exit at N_exit where k = aH(N_exit).
- *
- * Returns P_R(k) = k³/(2π²) × |u_k|²/z²  (evaluated well after exit).
- */
-function solveOneMode(k, bg, aH_star, x0) {
-  // aH(N) = aH_star × exp(N - N_star)  (not exact but good for k search)
-  // Better: interpolate bg.bg_aH
-
-  // Step 1: Find N_ic where k/(aH) = x0  (start of integration)
-  // k_phys(N) = k × aH_star / aH(N)  ... actually k is physical
-  // We work in units where k★ = aH★, so k(phys) = k_dimless × aH_star
-
-  const k_phys = k * aH_star;  // physical wavenumber
-
-  // Find N_ic such that k_phys / aH(N_ic) = x0
-  // → aH(N_ic) = k_phys / x0
-  const aH_ic_target = k_phys / x0;
-
-  // Binary search in bg_aH for N where bg_aH ≈ aH_ic_target
-  // bg_aH is monotonically increasing (since aH ~ exp(N) grows)
-  let lo = 0, hi = bg.BG_N - 1;
-  if (aH_ic_target <= bg.bg_aH[0]) {
-    lo = 0;
-  } else if (aH_ic_target >= bg.bg_aH[hi]) {
-    // Mode never enters horizon (too large k relative to domain)
-    return null;
-  } else {
-    while (hi - lo > 1) {
-      const mid = (lo+hi)>>1;
-      if (bg.bg_aH[mid] <= aH_ic_target) lo = mid; else hi = mid;
-    }
-  }
-  const N_ic_idx = lo;
-  const N_ic     = bg.bg_N[N_ic_idx];
-  const tau_ic   = bg.bg_tau[N_ic_idx];
-
-  // Bunch-Davies IC at N_ic
-  let y = bunchDaviesIC(k_phys, tau_ic, 0, bg.bg_aH[N_ic_idx]);
-
-  // Step 2: Integrate from N_ic to N_max using RK4
-  // Use adaptive step: background grid step dN is fine enough.
-  // We integrate all the way to N_max to capture freeze-out.
-  let y_cur = [...y];
-  let idx   = N_ic_idx;
-
-  for (let i = N_ic_idx; i < bg.BG_N - 1; i++) {
-    const N_now = bg.bg_N[i];
-    const dN    = bg.dN;
-    y_cur = rk4Step(N_now, y_cur, dN, k_phys, bg, i);
-    idx   = i + 1;
-  }
-
-  // Step 3: Extract P_R = k³/(2π²) × |u_k|²/z²  at N_max (after freeze-out)
-  const mod2 = y_cur[0]*y_cur[0] + y_cur[1]*y_cur[1];   // |u_k|²
-  const z2   = bg.bg_z[bg.BG_N-1] * bg.bg_z[bg.BG_N-1];  // z² at N_max
-
-  const PR = k_phys*k_phys*k_phys / (2.0 * PI*PI) * mod2 / z2;
-
-  return PR;
-}
-
-// ── TENSOR MS SOLVER ─────────────────────────────────────────────────────
-// Tensor perturbation (gravitational waves) satisfies the same MS-type eq:
-//   v_k'' + (k² - a''/a) v_k = 0,   P_T = 8k³/(2π²) × |v_k|²/a²
-// a''/a = a²H²(2 - ε)  to leading order.
-function buildTensorPumpField(bg) {
-  // Returns bg_aapp: a''/a in conformal-time, for each bg grid point
-  // a''/a = (aH)²(2 - ε)
-  const aapp = new Float64Array(bg.BG_N);
-  for (let i = 0; i < bg.BG_N; i++) {
-    const eps = bg.bg_eps[i];
-    aapp[i] = bg.bg_aH[i] * bg.bg_aH[i] * (2.0 - eps);
-  }
-  return aapp;
-}
-
-function msTensorDeriv(N, y, k, bg, aapp, idx) {
-  const i0  = Math.max(0, Math.min(bg.BG_N-2, idx));
-  const aH  = bg.bg_aH[i0];
-  const zzpp = aapp[i0];
-  const ooaH = 1.0 / aH;
-  const coeff = k*k - zzpp;
-  return [
-    y[2] * ooaH,
-    y[3] * ooaH,
-    -coeff * y[0] * ooaH,
-    -coeff * y[1] * ooaH,
-  ];
-}
-
-function rk4TensorStep(N, y, dN, k, bg, aapp, idx) {
-  const k1 = msTensorDeriv(N,        y,                              k, bg, aapp, idx);
-  const k2 = msTensorDeriv(N+dN/2,   y.map((v,i)=>v+0.5*dN*k1[i]), k, bg, aapp, Math.min(idx+1, bg.BG_N-2));
-  const k3 = msTensorDeriv(N+dN/2,   y.map((v,i)=>v+0.5*dN*k2[i]), k, bg, aapp, Math.min(idx+1, bg.BG_N-2));
-  const k4 = msTensorDeriv(N+dN,     y.map((v,i)=>v+    dN*k3[i]), k, bg, aapp, Math.min(idx+2, bg.BG_N-2));
-  return y.map((v,i) => v + dN/6*(k1[i] + 2*k2[i] + 2*k3[i] + k4[i]));
-}
-
-function solveTensorMode(k, bg, aH_star, x0, aapp) {
-  const k_phys = k * aH_star;
-  const aH_ic_target = k_phys / x0;
-  let lo = 0, hi = bg.BG_N - 1;
-  if (aH_ic_target <= bg.bg_aH[0]) { lo = 0; }
-  else if (aH_ic_target >= bg.bg_aH[hi]) { return null; }
-  else {
-    while (hi - lo > 1) {
-      const mid = (lo+hi)>>1;
-      if (bg.bg_aH[mid] <= aH_ic_target) lo = mid; else hi = mid;
-    }
-  }
-  const N_ic_idx = lo;
-  const tau_ic   = bg.bg_tau[N_ic_idx];
-  // Bunch-Davies for tensor: v_k = e^{-ikτ}/√(2k)
-  const kabs = k_phys, amp = 1.0/Math.sqrt(2.0*kabs);
-  const phase = kabs * tau_ic;
-  let y_cur = [
-    amp*Math.cos(phase), amp*Math.sin(phase),
-    kabs*amp*Math.sin(phase), -kabs*amp*Math.cos(phase)
-  ];
-  for (let i = N_ic_idx; i < bg.BG_N - 1; i++) {
-    y_cur = rk4TensorStep(bg.bg_N[i], y_cur, bg.dN, k_phys, bg, aapp, i);
-  }
-  const mod2 = y_cur[0]*y_cur[0] + y_cur[1]*y_cur[1];
-  const a2   = Math.exp(2.0*bg.bg_N[bg.BG_N-1]);
-  // P_T = 8k³/(2π²) × |v_k|²/a²
-  return 8.0 * k_phys*k_phys*k_phys / (2.0*PI*PI) * mod2 / a2;
-}
-
-// ── MODE EVOLUTION TRACKER ────────────────────────────────────────────────
-// Track |u_k(N)| for the pivot mode and a super-horizon mode, for visualization
-function trackModeEvolution(bg, aH_star, x0) {
-  const kList  = [1.0, 10.0];   // k/k★: pivot and a super-horizon large-k mode
-  const kNames = ['k★ (pivot)', '10 k★'];
-  const result = [];
-  for (let ki = 0; ki < kList.length; ki++) {
-    const k = kList[ki];
-    const k_phys = k * aH_star;
-    const aH_ic_target = k_phys / x0;
-    let lo = 0, hi = bg.BG_N-1;
-    if (aH_ic_target <= bg.bg_aH[0]) { lo = 0; }
-    else if (aH_ic_target >= bg.bg_aH[hi]) { result.push(null); continue; }
-    else {
-      while (hi-lo > 1) { const mid=(lo+hi)>>1; if (bg.bg_aH[mid]<=aH_ic_target) lo=mid; else hi=mid; }
-    }
-    const N_ic_idx = lo;
-    const tau_ic   = bg.bg_tau[N_ic_idx];
-    const amp = 1.0/Math.sqrt(2.0*k_phys);
-    const phase = k_phys * tau_ic;
-    let y_cur = [
-      amp*Math.cos(phase), amp*Math.sin(phase),
-      k_phys*amp*Math.sin(phase), -k_phys*amp*Math.cos(phase)
-    ];
-    const Ns = [], mods = [], aHoverk = [];
-    // Sub-sample every 10 steps for performance
-    for (let i = N_ic_idx; i < bg.BG_N-1; i++) {
-      if ((i - N_ic_idx) % 5 === 0) {
-        Ns.push(bg.bg_N[i]);
-        mods.push(Math.sqrt(y_cur[0]*y_cur[0]+y_cur[1]*y_cur[1]));
-        aHoverk.push(bg.bg_aH[i]/k_phys);
-      }
-      y_cur = rk4Step(bg.bg_N[i], y_cur, bg.dN, k_phys, bg, i);
-    }
-    Ns.push(bg.bg_N[bg.BG_N-1]);
-    mods.push(Math.sqrt(y_cur[0]*y_cur[0]+y_cur[1]*y_cur[1]));
-    aHoverk.push(bg.bg_aH[bg.BG_N-1]/k_phys);
-    result.push({ N: Ns, mod: mods, aHoverk, name: kNames[ki] });
-  }
-  return result;
-}
-
-// ── MAIN MS RUNNER ───────────────────────────────────────────────────────
-function runMS() {
-  const enabled = document.getElementById("enableMS").checked;
-  if (!enabled || !computedData) return;
-
-  const d = computedData;
-  if (!d.pivots[state.Nstar]) { setMSStatus("No pivot found"); return; }
-
-  const Nk   = parseInt(document.getElementById("msNk").value)  || 30;
-  const x0   = parseFloat(document.getElementById("msX0").value) || 50;
-  const Nstar = state.Nstar;
-  const pivot = d.pivots[Nstar];
-
   document.getElementById("msStatus").textContent = "⟳ Integrating…";
+  msTimer = setTimeout(() => { try { runMS(); } catch (e) { showMSError(e.message); console.error(e); } }, 60);
+}
+
+function showMSError(msg) {
+  const el = document.getElementById("msError");
+  el.textContent = "⚠ " + msg; el.style.display = "block"; el.classList.add("visible");
+  setMSStatus("failed");
+}
+
+// ── 1. exact background ─────────────────────────────────────────────────
+// Pass 1: adaptive Dormand–Prince 5(4) (rtol 1e-10) from φ_start to ε₁ = 1 — handles
+//         any number of e-folds (plateaus) and resolves sharp features automatically.
+// Pass 2: from the state Nstar + 15 e-folds before the end, fixed-step RK4 (h = 2e-3)
+//         on a uniform grid used by the mode solver.
+function bgRHS(Vfn, dV) {
+  return (phi, p) => [p, -(3 - 0.5*p*p) * (p + dV(phi)/Vfn(phi))];
+}
+function adaptiveBackground(Vfn, dV, phi_i) {
+  const f = bgRHS(Vfn, dV);
+  const c2=1/5,c3=3/10,c4=4/5,c5=8/9;
+  const a21=1/5, a31=3/40,a32=9/40, a41=44/45,a42=-56/15,a43=32/9,
+        a51=19372/6561,a52=-25360/2187,a53=64448/6561,a54=-212/729,
+        a61=9017/3168,a62=-355/33,a63=46732/5247,a64=49/176,a65=-5103/18656,
+        b1=35/384,b3=500/1113,b4=125/192,b5=-2187/6784,b6=11/84,
+        e1=71/57600,e3=-71/16695,e4=71/1920,e5=-17253/339200,e6=22/525,e7=-1/40;
+  let N = 0, y = [phi_i, -dV(phi_i)/Vfn(phi_i)], h = 1e-2;
+  const S = [[0, y[0], y[1]]];
+  for (let it = 0; it < 2e6; it++) {
+    const k1 = f(y[0], y[1]);
+    const k2 = f(y[0]+h*a21*k1[0], y[1]+h*a21*k1[1]);
+    const k3 = f(y[0]+h*(a31*k1[0]+a32*k2[0]), y[1]+h*(a31*k1[1]+a32*k2[1]));
+    const k4 = f(y[0]+h*(a41*k1[0]+a42*k2[0]+a43*k3[0]), y[1]+h*(a41*k1[1]+a42*k2[1]+a43*k3[1]));
+    const k5 = f(y[0]+h*(a51*k1[0]+a52*k2[0]+a53*k3[0]+a54*k4[0]), y[1]+h*(a51*k1[1]+a52*k2[1]+a53*k3[1]+a54*k4[1]));
+    const k6 = f(y[0]+h*(a61*k1[0]+a62*k2[0]+a63*k3[0]+a64*k4[0]+a65*k5[0]), y[1]+h*(a61*k1[1]+a62*k2[1]+a63*k3[1]+a64*k4[1]+a65*k5[1]));
+    const yn = [0,1].map(c => y[c] + h*(b1*k1[c]+b3*k3[c]+b4*k4[c]+b5*k5[c]+b6*k6[c]));
+    const k7 = f(yn[0], yn[1]);
+    let err = 0;
+    for (const c of [0,1]) {
+      const ec = h*(e1*k1[c]+e3*k3[c]+e4*k4[c]+e5*k5[c]+e6*k6[c]+e7*k7[c]);
+      const sc = 1e-13 + 1e-10*Math.max(Math.abs(y[c]), Math.abs(yn[c]));
+      err = Math.max(err, Math.abs(ec)/sc);
+    }
+    if (!isFinite(err)) { h *= 0.2; continue; }
+    if (err <= 1) {
+      if (0.5*yn[1]*yn[1] >= 1) {                         // ε₁ crossed 1 inside this step
+        const e0 = 0.5*y[1]*y[1], e1v = 0.5*yn[1]*yn[1], t = (1-e0)/(e1v-e0);
+        S.push([N+h, yn[0], yn[1]]);
+        return { S, Nend: N + t*h };
+      }
+      if (y[1]*yn[1] < 0) throw new Error("field turns around: trapped behind a bump / in a false vacuum (inflation never ends)");
+      N += h; y = yn; S.push([N, y[0], y[1]]);
+      if (N > 2e5) throw new Error("more than 2×10⁵ e-folds from φ_start; reduce the φ range");
+    }
+    h *= Math.min(5, Math.max(0.2, 0.9*Math.pow(err, -0.2)));
+    h = Math.min(h, 20);
+  }
+  throw new Error("background integration did not finish");
+}
+
+function exactBackground(Vfn, phi_i, Nkeep, hBg) {
+  const h  = hBg || 2e-3;
+  const dV = phi => deriv1(Vfn, phi, 1e-5);
+  const coarse = adaptiveBackground(Vfn, dV, phi_i);
+  // start of the fine grid: Nkeep e-folds before the end (or the very start)
+  const Ntarget = Math.max(0, coarse.Nend - Nkeep);
+  let j = 0; while (j < coarse.S.length-1 && coarse.S[j+1][0] <= Ntarget) j++;
+  let [N, phi, p] = coarse.S[j];
+  const f = bgRHS(Vfn, dV);
+  const rk4 = (phi, p, hh) => {
+    const k1 = f(phi, p), k2 = f(phi+0.5*hh*k1[0], p+0.5*hh*k1[1]);
+    const k3 = f(phi+0.5*hh*k2[0], p+0.5*hh*k2[1]), k4 = f(phi+hh*k3[0], p+hh*k3[1]);
+    return [phi+hh/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]), p+hh/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1])];
+  };
+  if (Ntarget > N) { const n = Math.max(1, Math.ceil((Ntarget-N)/h)); for (let i = 0; i < n; i++) [phi, p] = rk4(phi, p, (Ntarget-N)/n); }
+  const Ne = [0], PHI = [phi], P = [p];
+  const nMax = Math.ceil((Nkeep + 50)/h);
+  for (let i = 1; i <= nMax; i++) {
+    [phi, p] = rk4(phi, p, h);
+    if (!isFinite(phi) || !isFinite(p)) throw new Error("background diverged");
+    Ne.push(i*h); PHI.push(phi); P.push(p);
+    if (0.5*p*p >= 1) {
+      const e0 = 0.5*P[i-1]*P[i-1], e1 = 0.5*p*p, t = (1-e0)/(e1-e0);
+      return { Ne, PHI, P, h, Nend: (i-1+t)*h, dV, NendTotal: coarse.Nend };
+    }
+    if (P[i-1]*p < 0) throw new Error("field turns around on the fine grid (trapped) — tuning is too close to the threshold");
+  }
+  throw new Error("fine background did not reach ε = 1");
+}
+
+// Cubic-Hermite-free linear interpolation on the uniform background grid
+function bgAt(bg, N) {
+  const x = N / bg.h; let i = Math.floor(x);
+  if (i < 0) i = 0; if (i > bg.Ne.length-2) i = bg.Ne.length-2;
+  const t = x - i;
+  const phi = bg.PHI[i]*(1-t) + bg.PHI[i+1]*t;
+  const p   = bg.P[i]*(1-t)   + bg.P[i+1]*t;
+  return { phi, p };
+}
+function bgDerived(Vfn, bg, N) {
+  const { phi, p } = bgAt(bg, N);
+  const v = Vfn(phi), dv = bg.dV(phi);
+  const e1 = 0.5*p*p, H = Math.sqrt(v/(3-e1));
+  const pp = -(3-e1)*(p + dv/v);
+  return { phi, p, e1, e2: 2*pp/p, H, lnaH: (N - bg.Nend) + Math.log(H) };
+}
+
+// ── 2. all k-modes at once ──────────────────────────────────────────────
+function solveModes(Vfn, bg, Nstar, lnkRel, x0, trackIdx) {
+  const Nend = bg.Nend, Nstar_e = Nend - Nstar;
+  if (Nstar_e < 0) throw new Error(`only ${Nend.toFixed(1)} e-folds of inflation; raise φ_max`);
+  const lnaHstar = bgDerived(Vfn, bg, Nstar_e).lnaH;
+  const nk = lnkRel.length;
+  const lnk = lnkRel.map(l => l + lnaHstar);
+
+  // start of each mode: ln(k/aH) = ln x0   (aH grows monotonically during inflation)
+  const coarse = [];
+  for (let N = 0; N < Nend; N += 0.01) coarse.push([N, bgDerived(Vfn, bg, N).lnaH]);
+  const Nstart = lnk.map(l => {
+    const target = l - Math.log(x0);
+    for (let j = 1; j < coarse.length; j++)
+      if (coarse[j][1] >= target) {
+        const [Na, la] = coarse[j-1], [Nb, lb] = coarse[j];
+        return Na + (target-la)/(lb-la)*(Nb-Na);
+      }
+    return Infinity;
+  });
+  const Ncross = lnk.map(l => {
+    for (let j = 1; j < coarse.length; j++)
+      if (coarse[j][1] >= l) { const [Na,la]=coarse[j-1],[Nb,lb]=coarse[j]; return Na+(l-la)/(lb-la)*(Nb-Na); }
+    return NaN;
+  });
+
+  const N0 = Math.max(0, Math.min(...Nstart.filter(isFinite)));
+  const hTarget = Math.min(1e-3, 0.1/x0);
+  const nst = Math.ceil((Nend - N0)/hTarget), hh = (Nend - N0)/nst;
+
+  // background on the half-step grid
+  const G = 2*nst+1;
+  const fR = new Float64Array(G), fT = new Float64Array(G), laH = new Float64Array(G);
+  const E1 = new Float64Array(G), E2 = new Float64Array(G), HH = new Float64Array(G);
+  for (let j = 0; j < G; j++) {
+    const b = bgDerived(Vfn, bg, N0 + 0.5*hh*j);
+    fR[j] = 3 + b.e2 - b.e1; fT[j] = 3 - b.e1; laH[j] = b.lnaH; E1[j] = b.e1; E2[j] = b.e2; HH[j] = b.H;
+  }
+
+  // state: [ReR, ImR, ReR', ImR', ReT, ImT, ReT', ImT'] per mode
+  const Y = new Float64Array(8*nk), started = new Uint8Array(nk);
+  const pref = new Float64Array(nk), prefT = new Float64Array(nk);
+  const k1 = new Float64Array(8), k2 = new Float64Array(8), k3 = new Float64Array(8), k4 = new Float64Array(8), tmp = new Float64Array(8);
+  const deriv = (y, x2, fr, ft, out) => {
+    out[0]=y[2]; out[1]=y[3]; out[2]=-fr*y[2]-x2*y[0]; out[3]=-fr*y[3]-x2*y[1];
+    out[4]=y[6]; out[5]=y[7]; out[6]=-ft*y[6]-x2*y[4]; out[7]=-ft*y[7]-x2*y[5];
+  };
+  const track = trackIdx.map(() => ({ N: [], mod: [], aHoverk: [] }));
+  const y = new Float64Array(8);
+
+  for (let i = 0; i < nst; i++) {
+    const j = 2*i, Nn = N0 + hh*i;
+    for (let m = 0; m < nk; m++) {
+      if (!started[m]) {
+        if (Nstart[m] > Nn) continue;
+        const x = Math.exp(lnk[m] - laH[j]);
+        const o = 8*m;
+        Y[o]=1; Y[o+1]=0; Y[o+2]=-(1+0.5*E2[j]); Y[o+3]=-x;
+        Y[o+4]=1; Y[o+5]=0; Y[o+6]=-1; Y[o+7]=-x;
+        pref[m]  = x*x*HH[j]*HH[j]/(8*PI*PI*E1[j]);
+        prefT[m] = 2*x*x*HH[j]*HH[j]/(PI*PI);
+        started[m] = 1;
+      }
+      const o = 8*m;
+      for (let c = 0; c < 8; c++) y[c] = Y[o+c];
+      const x2a = Math.exp(2*(lnk[m]-laH[j])), x2b = Math.exp(2*(lnk[m]-laH[j+1])), x2c = Math.exp(2*(lnk[m]-laH[j+2]));
+      deriv(y, x2a, fR[j], fT[j], k1);
+      for (let c = 0; c < 8; c++) tmp[c] = y[c] + 0.5*hh*k1[c];
+      deriv(tmp, x2b, fR[j+1], fT[j+1], k2);
+      for (let c = 0; c < 8; c++) tmp[c] = y[c] + 0.5*hh*k2[c];
+      deriv(tmp, x2b, fR[j+1], fT[j+1], k3);
+      for (let c = 0; c < 8; c++) tmp[c] = y[c] + hh*k3[c];
+      deriv(tmp, x2c, fR[j+2], fT[j+2], k4);
+      for (let c = 0; c < 8; c++) Y[o+c] = y[c] + hh/6*(k1[c]+2*k2[c]+2*k3[c]+k4[c]);
+    }
+    // mode-evolution tracking: |R_k| (normalised by its initial value) for chosen modes
+    if (i % 20 === 0) trackIdx.forEach((m, t) => {
+      if (!started[m]) return; const o = 8*m;
+      track[t].N.push(Nend - Nn);
+      track[t].mod.push(Math.sqrt(pref[m]*(Y[o]*Y[o]+Y[o+1]*Y[o+1])));   // √P_R(k, N)
+      track[t].aHoverk.push(Math.exp(laH[j]-lnk[m]));
+    });
+  }
+  const PR = new Array(nk), PT = new Array(nk);
+  for (let m = 0; m < nk; m++) {
+    const o = 8*m;
+    PR[m] = pref[m]*(Y[o]*Y[o]+Y[o+1]*Y[o+1]);
+    PT[m] = prefT[m]*(Y[o+4]*Y[o+4]+Y[o+5]*Y[o+5]);
+  }
+  // slow-roll reference at horizon crossing of each k (same background)
+  const PR_SR = Ncross.map(N => { const {phi} = bgAt(bg, N); const v = Vfn(phi), e = 0.5*(bg.dV(phi)/v)**2; return v/(24*PI*PI*e); });
+  return { PR, PT, PR_SR, Nend, track, NcrossBeforeEnd: Ncross.map(N => Nend - N) };
+}
+
+// ── 3. PBH abundance (Press–Schechter, conventions of multimodal-pbh-gamma) ─
+// k [Mpc⁻¹] ↔ M [g]:  k = 2.9e5 / √[(M/30M☉)(0.2/γ)(10.75/g*)^(-1/6)]
+function kOfM(M) { return 1/Math.sqrt((M/(30*MSUN_G))*(0.2/PBH.gamma)*Math.pow(10.75/PBH.gK, -1/6)*Math.pow(2.9e5, -2)); }
+function MOfk(k) { return 30*MSUN_G*(PBH.gamma/0.2)*Math.pow(10.75/PBH.gK, 1/6)*Math.pow(2.9e5/k, 2); }
+function erfc(x) { // Numerical Recipes erfcc, |rel err| < 1.2e-7
+  const z = Math.abs(x), t = 1/(1+0.5*z);
+  const r = t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+
+            t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));
+  return x >= 0 ? r : 2 - r;
+}
+// For σ → 0 erfc underflows to exactly 0 — fine, f_PBH is then physically 0.
+function fPBHofM(M, PRk) {
+  const s = (4/9)*Math.sqrt(PRk);
+  const beta = erfc(PBH.deltaC/(Math.SQRT2*s)) - erfc(PBH.deltaMax/(Math.SQRT2*s));
+  return beta * Math.sqrt(MSUN_G/M) * Math.pow(0.2/PBH.gamma, -0.5) * Math.pow(10.75/PBH.gF, 0.25) / 3.7e-9;
+}
+
+// ── 4. scalar-induced GWs in radiation domination (Kohri–Terada kernel) ─────
+function omegaGWh2(kOut, PRfun, nS, nT) {
+  nS = nS || 24; nT = nT || 1500;
+  // Gauss–Legendre nodes on [-1,1] (Newton iterations)
+  const xs = [], ws = [];
+  for (let i = 1; i <= nS; i++) {
+    let x = Math.cos(PI*(i-0.25)/(nS+0.5)), dp = 0;
+    for (let it = 0; it < 50; it++) {
+      let p0 = 1, p1 = x; for (let n = 2; n <= nS; n++) { const p2 = ((2*n-1)*x*p1-(n-1)*p0)/n; p0 = p1; p1 = p2; }
+      dp = nS*(x*p1-p0)/(x*x-1); const dx = p1/dp; x -= dx; if (Math.abs(dx) < 1e-15) break;
+    }
+    xs.push(x); ws.push(2/((1-x*x)*dp*dp));
+  }
+  const lx = []; for (let j = 0; j < nT; j++) lx.push(Math.pow(10, -6 + 9*j/(nT-1)));   // t−1 ∈ [1e-6, 1e3]
+  const U = [], Vv = [], Wt = [];
+  for (let a = 0; a < nS; a++) for (let j = 0; j < nT; j++) {
+    const s = xs[a], t = 1 + lx[j], u = (t+s)/2, v = (t-s)/2;
+    const dx = j === 0 ? lx[1]-lx[0] : j === nT-1 ? lx[nT-1]-lx[nT-2] : 0.5*(lx[j+1]-lx[j-1]);
+    const pre = Math.pow((4*v*v - Math.pow(1+v*v-u*u, 2))/(4*u*v), 2);
+    const q = u*u+v*v-3, shape = Math.pow(q/(2*u*v), 4);
+    const L = Math.log(Math.abs((3-(u+v)*(u+v))/(3-(u-v)*(u-v))));
+    let ker = pre*shape*(Math.pow(L - 4*u*v/q, 2) + (u+v > Math.sqrt(3) ? PI*PI : 0))/(4*u*u*v*v);
+    if (!isFinite(ker)) ker = 0;
+    U.push(u); Vv.push(v); Wt.push(0.5*ker*ws[a]*dx);
+  }
+  return kOut.map(k => { let S = 0; for (let n = 0; n < U.length; n++) S += Wt[n]*PRfun(k*U[n])*PRfun(k*Vv[n]); return OMEGA_R_H2_FAC*3*S; });
+}
+
+// ── MAIN ───────────────────────────────────────────────────────────────
+function runMS() {
+  if (!document.getElementById("enableMS").checked || !computedData || !currentVfn) return;
+  const d = computedData, Nstar = state.Nstar, pivot = d.pivots[Nstar];   // SR pivot: only for comparison
   document.getElementById("msError").style.display = "none";
 
-  // Build background trajectory
-  const bg = buildBackground(currentVfn, d, Nstar);
-  if (!bg) { setMSStatus("Background reconstruction failed"); return; }
+  let Nk     = parseInt(document.getElementById("msNk").value)  || 120;
+  const x0   = parseFloat(document.getElementById("msX0").value) || 100;
+  const lkMax = parseFloat(document.getElementById("msKmax").value) || 3;   // log10(k/k★)_max
 
-  // Find bg index closest to N = Nstar for aH★
-  let star_idx = 0;
-  let best_diff = Infinity;
-  for (let i = 0; i < bg.BG_N; i++) {
-    const diff = Math.abs(bg.bg_N[i] - Nstar);
-    if (diff < best_diff) { best_diff = diff; star_idx = i; }
+  // ── choose where the exact background starts ──
+  // walk from φ_end along the inflationary branch (towards the SR pivot):
+  //  (a) first φ with slow-roll N ≥ N★+15, if V is monotonic up to there (SR N trustworthy);
+  //  (b) otherwise the highest V on the branch (domain edge, or just below a hilltop) —
+  //      needed for features (bumps / inflection points) where SR N(φ) is meaningless.
+  const mid = Math.floor(d.phi.length/2);
+  const dir = d.dV[d.idx_end] > 0 ? 1 : -1;            // the inflationary branch is uphill from φ_end
+  let iSR = -1, iMax = d.idx_end, monotone = true;
+  const s0 = Math.sign(d.dV[d.idx_end]);
+  for (let i = d.idx_end; i >= 0 && i < d.phi.length; i += dir) {
+    if (!isFinite(d.V[i])) break;
+    if (Math.sign(d.dV[i]) !== s0) monotone = false;
+    if (d.V[i] > d.V[iMax]) iMax = i;
+    if (iSR < 0 && monotone && isFinite(d.N_arr[i]) && d.N_arr[i] >= Nstar + 15) iSR = i;
   }
-  const aH_star = bg.bg_aH[star_idx];
+  const edge = dir > 0 ? d.phi.length-1 : 0;
+  const starts = [];
+  if (iSR >= 0) starts.push(iSR);
+  starts.push(iMax === edge ? edge : iMax - 2*dir);
+  if (!starts.includes(edge)) starts.push(edge);
 
-  // k-mode array: log-spaced over 3 decades around k★
-  const k_min_log = -2.0;
-  const k_max_log =  1.0;
-  const kArr = [];
-  for (let i = 0; i < Nk; i++) {
-    const logk = k_min_log + (k_max_log - k_min_log) * i / (Nk - 1);
-    kArr.push(Math.pow(10, logk));
-  }
-
-  // Scalar MS
-  const PR_ms_raw = [];
-  let errorCount = 0;
-  for (const k of kArr) {
+  const t0 = performance.now();
+  let bg = null, lastErr = "";
+  for (const i0 of starts) {
     try {
-      const pr = solveOneMode(k, bg, aH_star, x0);
-      PR_ms_raw.push((pr !== null && isFinite(pr) && pr > 0) ? pr : null);
-    } catch(e) { PR_ms_raw.push(null); errorCount++; }
+      const b = exactBackground(currentVfn, d.phi[i0], Nstar + 15);
+      if (b.Nend >= Nstar + 2) { bg = b; break; }
+      lastErr = `exact background gives only ${b.NendTotal.toFixed(1)} e-folds of inflation from φ = ${d.phi[i0].toFixed(3)} (need > N★): widen the φ range or change the parameters`;
+    } catch (e) { lastErr = e.message; }
   }
+  if (!bg) throw new Error(lastErr);
 
-  // Find pivot value (k=1) more robustly — closest k to 1.0
-  let pivot_idx = 0;
-  let min_logk_dist = Infinity;
-  for (let i = 0; i < kArr.length; i++) {
-    const d_logk = Math.abs(Math.log10(kArr[i]));
-    if (PR_ms_raw[i] !== null && d_logk < min_logk_dist) {
-      min_logk_dist = d_logk; pivot_idx = i;
+  const lkMin = -2;
+  const kArr = [], lnkRel = [];
+  for (let i = 0; i < Nk; i++) { const l = lkMin + (lkMax-lkMin)*i/(Nk-1); kArr.push(Math.pow(10, l)); lnkRel.push(l*Math.LN10); }
+  lnkRel.push(0); lnkRel.push(Math.log(10));                 // pivot and 10 k★ for the mode plot
+  let sol = solveModes(currentVfn, bg, Nstar, lnkRel, x0, [Nk, Nk+1]);
+  const PRpiv_raw = sol.PR[Nk], PTpiv_raw = sol.PT[Nk];
+  // refine around every sharp peak (P_R > 1e-6 A_s-normalised): f_PBH depends exponentially on P_peak
+  { const nrm = As/PRpiv_raw, extra = [];
+    for (let i = 1; i < Nk-1; i++)
+      if (sol.PR[i]*nrm > 1e-6 && sol.PR[i] >= sol.PR[i-1] && sol.PR[i] >= sol.PR[i+1])
+        for (let j = 0; j < 80; j++) extra.push(lnkRel[i] + (j/79 - 0.5)*2*(lnkRel[1]-lnkRel[0]));
+    if (extra.length) {
+      const s2 = solveModes(currentVfn, bg, Nstar, extra, x0, []);
+      const all = lnkRel.slice(0, Nk).map((l, i) => [l, sol.PR[i], sol.PT[i], sol.PR_SR[i]])
+        .concat(extra.map((l, i) => [l, s2.PR[i], s2.PT[i], s2.PR_SR[i]])).sort((a, b) => a[0]-b[0]);
+      Nk = all.length; kArr.length = 0; all.forEach(a => kArr.push(Math.exp(a[0])));
+      sol = { ...sol, PR: all.map(a => a[1]).concat([PRpiv_raw]), PT: all.map(a => a[2]).concat([PTpiv_raw]), PR_SR: all.map(a => a[3]) };
     }
   }
-  const PR_ms_at_pivot = PR_ms_raw[pivot_idx];
-  const norm_factor = (PR_ms_at_pivot && PR_ms_at_pivot > 0) ? As / PR_ms_at_pivot : 1;
-  const PR_ms_norm = PR_ms_raw.map(v => v ? v * norm_factor : null);
 
-  // Slow-roll reference: P_SR(k) = As × (k/k★)^(ns-1)
-  const ns_sr = pivot.ns;
-  const PR_sr = kArr.map(k => As * Math.pow(k, ns_sr - 1));
+  // CMB normalisation: P_R ∝ V₀, so one factor fixes V₀ and rescales everything
+  const norm = As / PRpiv_raw;
+  const PR_ms = sol.PR.slice(0, Nk).map(v => v*norm);
+  const PT_ms = sol.PT.slice(0, Nk).map(v => v*norm);
+  const PR_srK = sol.PR_SR.slice(0, Nk).map(v => v*norm);
 
-  // Tensor SR reference: P_T_SR(k) = r × As × (k/k★)^(nt)
-  // where nt = -2ε★ (consistency relation) and r = 16ε★
-  const r_sr     = pivot.r;
-  const nt_sr    = -2.0 * pivot.eps_star;   // tensor tilt
-  const PT_sr_piv = r_sr * As;
-  const PT_sr    = kArr.map(k => PT_sr_piv * Math.pow(k, nt_sr));
-
-  // Relative error [%]
-  const rel_err = kArr.map((k, i) =>
-    (PR_ms_norm[i] !== null && PR_sr[i] > 0)
-      ? Math.abs(PR_ms_norm[i] - PR_sr[i]) / PR_sr[i] * 100.0
-      : null
-  );
-
-  // Fit n_s from MS spectrum (±0.5 decade window around k★)
-  // Also compute running: α = d n_s / d ln k from quadratic fit
-  const fit_pts = [];
-  for (let i = 0; i < kArr.length; i++) {
-    const logk = Math.log10(kArr[i]);
-    if (logk >= -0.5 && logk <= 0.5 && PR_ms_norm[i]) {
-      fit_pts.push({ logk, logPR: Math.log10(PR_ms_norm[i]) });
-    }
-  }
+  // n_s, α from a quadratic fit of ln P_R in ln k over |log10 k/k★| ≤ 0.5
   let ns_ms = null, alpha_ms = null;
-  if (fit_pts.length >= 4) {
-    // Quadratic regression: log P = A + B·(log k) + C·(log k)²
-    // Then n_s(k) = 1 + B + 2C·log(k),  and α = d n_s / d ln k = 2C / ln(10)
-    let n = fit_pts.length;
-    let sx=0, sy=0, sx2=0, sx3=0, sx4=0, sxy=0, sx2y=0;
-    for (const p of fit_pts) {
-      sx   += p.logk;  sy   += p.logPR;
-      sx2  += p.logk**2; sx3 += p.logk**3; sx4 += p.logk**4;
-      sxy  += p.logk*p.logPR; sx2y += p.logk**2*p.logPR;
+  { const X = [], Yl = [];
+    for (let i = 0; i < Nk; i++) { const l = Math.log10(kArr[i]); if (Math.abs(l) <= 0.5 && PR_ms[i] > 0) { X.push(l*Math.LN10); Yl.push(Math.log(PR_ms[i])); } }
+    X.push(0); Yl.push(Math.log(As));
+    if (X.length >= 4) {
+      let S = [0,0,0,0,0], T = [0,0,0];
+      for (let i = 0; i < X.length; i++) { let xp = 1; for (let p = 0; p < 5; p++) { S[p] += xp; if (p < 3) T[p] += xp*Yl[i]; xp *= X[i]; } }
+      const M = [[S[0],S[1],S[2]],[S[1],S[2],S[3]],[S[2],S[3],S[4]]];
+      const det3 = m => m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1]) - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0]) + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+      const D = det3(M), col = (c) => M.map((r, i) => r.map((v, j) => j === c ? T[i] : v));
+      const B = det3(col(1))/D, Cc = det3(col(2))/D;
+      ns_ms = 1 + B; alpha_ms = 2*Cc;
     }
-    // Solve 3×3 normal equations for A, B, C
-    const M = [
-      [n,   sx,  sx2],
-      [sx,  sx2, sx3],
-      [sx2, sx3, sx4],
-    ];
-    const rhs = [sy, sxy, sx2y];
-    // Gaussian elimination
-    for (let col = 0; col < 3; col++) {
-      let maxRow = col;
-      for (let r = col+1; r < 3; r++) if (Math.abs(M[r][col]) > Math.abs(M[maxRow][col])) maxRow = r;
-      [M[col], M[maxRow]] = [M[maxRow], M[col]];
-      [rhs[col], rhs[maxRow]] = [rhs[maxRow], rhs[col]];
-      for (let r = col+1; r < 3; r++) {
-        const f = M[r][col] / M[col][col];
-        for (let c = col; c < 3; c++) M[r][c] -= f * M[col][c];
-        rhs[r] -= f * rhs[col];
-      }
-    }
-    const coeff = [0,0,0];
-    for (let r = 2; r >= 0; r--) {
-      coeff[r] = rhs[r];
-      for (let c = r+1; c < 3; c++) coeff[r] -= M[r][c] * coeff[c];
-      coeff[r] /= M[r][r];
-    }
-    // coeff = [A, B, C]  (in log10 space)
-    ns_ms = 1.0 + coeff[1];   // at k★ (log k = 0)
-    alpha_ms = 2.0 * coeff[2] / Math.LN10;  // = d n_s / d ln k
-  } else if (fit_pts.length >= 3) {
-    let sx=0, sy=0, sxx=0, sxy=0, n=fit_pts.length;
-    for (const p of fit_pts) { sx+=p.logk; sy+=p.logPR; sxx+=p.logk*p.logk; sxy+=p.logk*p.logPR; }
-    ns_ms = 1.0 + (n*sxy - sx*sy) / (n*sxx - sx*sx);
   }
+  const r_ms = PTpiv_raw / PRpiv_raw;
 
-  // Tensor MS spectrum (numerically solved)
-  const aapp = buildTensorPumpField(bg);
-  const PT_ms_raw = [];
-  for (const k of kArr) {
-    try {
-      const pt = solveTensorMode(k, bg, aH_star, x0, aapp);
-      PT_ms_raw.push((pt !== null && isFinite(pt) && pt > 0) ? pt : null);
-    } catch(e) { PT_ms_raw.push(null); }
-  }
-  // Normalize tensor MS to match SR at k★
-  const PT_sr_pivot_val = PT_sr_piv;   // = r_sr × As = 16 ε★ As
-  const PT_ms_at_pivot = PT_ms_raw[pivot_idx];
-  const tnorm = (PT_ms_at_pivot && PT_ms_at_pivot > 0) ? PT_sr_pivot_val / PT_ms_at_pivot : 1;
-  const PT_ms_norm = PT_ms_raw.map(v => v ? v * tnorm : null);
+  // Relative difference to the slow-roll power law of the SR panel
+  // slow-roll references: power law from the SR panel (if it found a pivot) and
+  // the k-by-k horizon-crossing formula V/(24π²ε_V) on the same exact background
+  const PR_sr = pivot ? kArr.map(k => As*Math.pow(k, pivot.ns-1)) : PR_srK;
+  const PT_sr = pivot ? kArr.map(k => pivot.r*As*Math.pow(k, -2*pivot.eps_star)) : kArr.map(() => null);
+  const rel_err = kArr.map((k, i) => PR_ms[i] > 0 && PR_srK[i] > 0 ? Math.abs(PR_ms[i]-PR_srK[i])/PR_srK[i]*100 : null);
 
-  // Tensor-to-scalar ratio from MS
-  const r_ms_arr = kArr.map((k,i) =>
-    (PR_ms_norm[i] && PT_ms_norm[i]) ? PT_ms_norm[i] / PR_ms_norm[i] : null
-  );
-  const r_ms_pivot = r_ms_arr[pivot_idx];
-  const r_ms = r_ms_pivot !== null ? r_ms_pivot : 16 * pivot.eps_star;
-
-  // Mode evolution for visualization
-  const modeEvol = trackModeEvolution(bg, aH_star, x0);
-
-  const PR_pivot_ms = PR_ms_norm[pivot_idx];
-
-  msResult = {
-    kArr, PR_ms: PR_ms_norm, PR_sr, PT_ms: PT_ms_norm, PT_sr,
-    rel_err, ns_ms, r_ms, alpha_ms, PR_pivot_ms, norm_factor, modeEvol, bg
+  // ── PBH abundance & induced GWs from the MS spectrum ──────────────────
+  const kPhys = kArr.map(k => k*KSTAR_MPC);
+  const lnKp = kPhys.map(Math.log);
+  const PRint = (k) => {                                      // log-log interpolation, 0 outside
+    const l = Math.log(k); if (l < lnKp[0] || l > lnKp[Nk-1]) return 0;
+    let a = 0, b = Nk-1; while (b-a > 1) { const m = (a+b)>>1; if (lnKp[m] <= l) a = m; else b = m; }
+    const t = (l-lnKp[a])/(lnKp[b]-lnKp[a]);
+    return Math.exp(Math.log(PR_ms[a])*(1-t) + Math.log(PR_ms[b])*t);
   };
+  // f(M) on a fine grid (P_R interpolated log-log between MS modes): f is exponentially
+  // sensitive to P_R, so the narrow f(M) peak needs many more points than the mode grid
+  const Mgrid = [], fgrid = [], NF = 3000;
+  for (let i = 0; i < NF; i++) {
+    const k = kPhys[0]*Math.pow(kPhys[Nk-1]/kPhys[0], i/(NF-1)), M = MOfk(k);
+    Mgrid.push(M); fgrid.push(fPBHofM(M, PRint(k)));
+  }
+  let fTot = 0;
+  for (let i = 1; i < NF; i++) fTot += 0.5*(fgrid[i]+fgrid[i-1])*Math.abs(Math.log(Mgrid[i]/Mgrid[i-1]));
 
-  updateMSPlot();
-  updateMSErrorPlot();
-  updateMSModePlot();
-  updateMSNsRunPlot();
-  updateMSObservables(msResult, ns_ms, r_ms, PR_pivot_ms, alpha_ms);
-  document.getElementById("msStatus").textContent =
-    `✓  ${Nk} modes  ·  x₀=${x0}` + (errorCount ? `  ·  ${errorCount} failed` : "");
+  const peakIdx = PR_ms.reduce((b, v, i) => v > PR_ms[b] ? i : b, 0);
+  let gw = null;
+  if (PR_ms[peakIdx] > 1e-6) {
+    const kg = []; for (let i = 0; i < 180; i++) kg.push(kPhys[0]*Math.pow(kPhys[Nk-1]/kPhys[0], i/179));
+    gw = { f: kg.map(k => 1.546e-15*k), om: omegaGWh2(kg, PRint) };
+  }
+
+  msResult = { kArr, kPhys, PR_ms, PR_sr, PT_ms, PT_sr, rel_err, ns_ms, r_ms, alpha_ms,
+               PR_pivot_raw: PRpiv_raw, norm, modeEvol: sol.track, Mgrid, fgrid, fTot, gw,
+               PRpeak: PR_ms[peakIdx], kpeak: kPhys[peakIdx] };
+
+  updateMSPlot(); updateMSErrorPlot(); updateMSModePlot(); updateMSNsRunPlot(); updatePBHPlot(); updateGWPlot();
+  updateMSObservables(msResult, ns_ms, r_ms, PRpiv_raw, alpha_ms);
+  updatePlots();
+  setMSStatus(`✓ ${Nk} modes · x₀=${x0} · ${((performance.now()-t0)/1000).toFixed(1)} s`);
 }
 
-function setMSStatus(msg) {
-  document.getElementById("msStatus").textContent = msg;
-}
+function setMSStatus(msg) { document.getElementById("msStatus").textContent = msg; }
 
-// ── UPDATE MS PLOT ────────────────────────────────────────────────────────
+// ── PLOTS ───────────────────────────────────────────────────────────────
 function updateMSPlot() {
   if (!msResult) return;
   const { kArr, PR_ms, PR_sr, PT_ms, PT_sr, ns_ms } = msResult;
-
-  const kValid = [], prMS = [], prSR = [], ptMS = [], ptSR = [];
-  for (let i = 0; i < kArr.length; i++) {
-    if (PR_ms[i] !== null) {
-      kValid.push(kArr[i]);
-      prMS.push(PR_ms[i]);
-      prSR.push(PR_sr[i]);
-      ptMS.push(PT_ms[i]);
-      ptSR.push(PT_sr ? PT_sr[i] : null);
-    }
-  }
-
+  const ok = i => PR_ms[i] > 0;
+  const idx = kArr.map((_, i) => i).filter(ok);
   const traces = [
-    {
-      x: kValid, y: prMS,
-      type: "scatter", mode: "lines+markers",
-      name: "𝒫ℛ  MS (exact scalar)",
-      line: { color: COLORS.cyan, width: 2.5 },
-      marker: { size: 4, color: COLORS.cyan },
-      hovertemplate: "k/k★=%{x:.3f}<br>𝒫ℛ(MS)=%{y:.3e}<extra></extra>",
-    },
-    {
-      x: kValid, y: prSR,
-      type: "scatter", mode: "lines",
-      name: "𝒫ℛ  SR (power-law approx)",
-      line: { color: COLORS.amber, width: 1.8, dash: "dash" },
-      hovertemplate: "k/k★=%{x:.3f}<br>𝒫ℛ(SR)=%{y:.3e}<extra></extra>",
-    },
-    {
-      x: kValid, y: ptMS.filter(v=>v),
-      type: "scatter", mode: "lines+markers",
-      name: "𝒫T  MS (exact tensor)",
-      line: { color: COLORS.purple, width: 2 },
-      marker: { size: 4, color: COLORS.purple },
-      hovertemplate: "k/k★=%{x:.3f}<br>𝒫T(MS)=%{y:.3e}<extra></extra>",
-    },
-    {
-      x: kValid, y: kValid.map((k,i) => PT_sr ? PT_sr[i] : null).filter(v=>v),
-      type: "scatter", mode: "lines",
-      name: "𝒫T  SR (approx)",
-      line: { color: COLORS.pink, width: 1.5, dash: "dash" },
-      hovertemplate: "k/k★=%{x:.3f}<br>𝒫T(SR)=%{y:.3e}<extra></extra>",
-    },
+    { x: idx.map(i=>kArr[i]), y: idx.map(i=>PR_ms[i]), type:"scatter", mode:"lines+markers", name:"𝒫ℛ  MS (exact)",
+      line:{color:COLORS.cyan,width:2.5}, marker:{size:3,color:COLORS.cyan}, hovertemplate:"k/k★=%{x:.3g}<br>𝒫ℛ=%{y:.3e}<extra></extra>" },
+    { x: kArr, y: PR_sr, type:"scatter", mode:"lines", name:"𝒫ℛ  SR power law",
+      line:{color:COLORS.amber,width:1.8,dash:"dash"}, hovertemplate:"k/k★=%{x:.3g}<br>𝒫ℛ(SR)=%{y:.3e}<extra></extra>" },
+    { x: idx.map(i=>kArr[i]), y: idx.map(i=>PT_ms[i]), type:"scatter", mode:"lines", name:"𝒫T  MS (exact)",
+      line:{color:COLORS.purple,width:2}, hovertemplate:"k/k★=%{x:.3g}<br>𝒫T=%{y:.3e}<extra></extra>" },
+    { x: kArr, y: PT_sr.map(v => v ?? null), type:"scatter", mode:"lines", name:"𝒫T  SR power law",
+      line:{color:COLORS.pink,width:1.5,dash:"dash"}, hoverinfo:"skip" },
   ];
-
   const annotations = [];
   if (ns_ms !== null) {
-    const ns_sr = computedData.pivots[state.Nstar].ns;
-    annotations.push({
-      x: 0.02, y: 0.96, xref: "paper", yref: "paper",
-      text: `nₛ(MS) = ${ns_ms.toFixed(4)}    nₛ(SR) = ${ns_sr.toFixed(4)}    Δ = ${Math.abs(ns_ms-ns_sr).toFixed(4)}`,
-      showarrow: false,
-      font: { color: COLORS.cyan, size: 11, family: "'Share Tech Mono', monospace" },
-      bgcolor: "rgba(12,16,20,0.8)",
-      bordercolor: COLORS.cyan,
-      borderwidth: 1,
-      borderpad: 4,
-      xanchor: "left",
-    });
+    const ns_sr = computedData.pivots[state.Nstar]?.ns ?? NaN;
+    annotations.push({ x:0.02, y:0.97, xref:"paper", yref:"paper", xanchor:"left", showarrow:false,
+      text:`nₛ(MS) = ${ns_ms.toFixed(4)}   nₛ(SR) = ${ns_sr.toFixed(4)}   r(MS) = ${msResult.r_ms.toExponential(2)}`,
+      font:{color:COLORS.cyan,size:11}, bgcolor:PLT.annBg, bordercolor:COLORS.cyan, borderwidth:1, borderpad:4 });
   }
-
-  const shapes = [
-    { type:"line", xref:"paper", x0:0, x1:1, y0:As, y1:As,
-      line:{ color:COLORS.green, width:1, dash:"dot" } },
-    { type:"line", x0:1, x1:1, y0:0, y1:1, yref:"paper",
-      line:{ color:COLORS.amber, width:1.2, dash:"dash" } },
-  ];
-
-  Plotly.react("plotMSPS", traces, {
-    ...PLT,
-    xaxis: { ...PLT.xaxis, title:{text:"k / k★  (pivot-normalised)", font:{color:"#5a7080",size:11}}, type:"log" },
-    yaxis: { ...PLT.yaxis, title:{text:"𝒫(k)", font:{color:"#5a7080",size:11}}, type:"log" },
-    annotations,
-    shapes,
-    legend: { ...PLT.legend, x:0.01, y:0.45 },
-  }, PLOTLY_CONFIG);
+  Plotly.react("plotMSPS", traces, { ...PLT,
+    xaxis:{...PLT.xaxis, title:{text:"k / k★", font:{color:PLT.font.color,size:11}}, type:"log"},
+    yaxis:{...PLT.yaxis, title:{text:"𝒫(k)  (CMB-normalised)", font:{color:PLT.font.color,size:11}}, type:"log"},
+    annotations, legend:{...PLT.legend, x:0.01, y:0.85},
+    shapes:[{type:"line",xref:"paper",x0:0,x1:1,y0:As,y1:As,line:{color:COLORS.green,width:1,dash:"dot"}}] }, PLOTLY_CONFIG);
 }
 
-// ── UPDATE RELATIVE ERROR PLOT ────────────────────────────────────────────
 function updateMSErrorPlot() {
   if (!msResult) return;
   const { kArr, rel_err } = msResult;
-  const kV = [], errV = [];
-  for (let i = 0; i < kArr.length; i++) {
-    if (rel_err[i] !== null) { kV.push(kArr[i]); errV.push(rel_err[i]); }
-  }
-  Plotly.react("plotMSError", [
-    {
-      x: kV, y: errV,
-      type: "scatter", mode: "lines+markers",
-      name: "% error",
-      line: { color: COLORS.green, width: 2 },
-      marker: { size: 4, color: COLORS.green },
-      fill: "tozeroy",
-      fillcolor: "rgba(48,208,128,0.10)",
-      hovertemplate: "k/k★=%{x:.3f}<br>err=%{y:.2f}%<extra></extra>",
-    },
-  ], {
-    ...PLT,
-    xaxis: { ...PLT.xaxis, title:{text:"k / k★", font:{color:"#5a7080",size:11}}, type:"log" },
-    yaxis: { ...PLT.yaxis, title:{text:"% relative error", font:{color:"#5a7080",size:11}} },
-    shapes: [
-      { type:"line", xref:"paper", x0:0, x1:1, y0:1, y1:1,
-        line:{color:COLORS.amber, width:1, dash:"dot"} },
-    ],
-    annotations: [
-      { x:0.5, y:1, xref:"paper", yref:"y",
-        text:"1% line", showarrow:false,
-        font:{color:COLORS.amber, size:9}, yanchor:"bottom" },
-    ],
-  }, PLOTLY_CONFIG);
+  const i = kArr.map((_, j) => j).filter(j => rel_err[j] !== null);
+  Plotly.react("plotMSError", [{ x:i.map(j=>kArr[j]), y:i.map(j=>Math.max(rel_err[j],1e-4)), type:"scatter", mode:"lines+markers",
+    line:{color:COLORS.green,width:2}, marker:{size:3}, hovertemplate:"k/k★=%{x:.3g}<br>%{y:.3g}%<extra></extra>" }],
+    { ...PLT, xaxis:{...PLT.xaxis,title:{text:"k / k★"},type:"log"}, yaxis:{...PLT.yaxis,title:{text:"|𝒫ℛ(MS) − V/24π²ε_V| / (V/24π²ε_V)  [%]"},type:"log"},
+      shapes:[{type:"line",xref:"paper",x0:0,x1:1,y0:1,y1:1,line:{color:COLORS.amber,width:1,dash:"dot"}}] }, PLOTLY_CONFIG);
 }
 
-// ── UPDATE MODE EVOLUTION PLOT ─────────────────────────────────────────────
 function updateMSModePlot() {
-  if (!msResult || !msResult.modeEvol) return;
-  const modes = msResult.modeEvol;
-  const modeColors = [COLORS.cyan, COLORS.amber];
-  const traces = [];
-  modes.forEach((m, idx) => {
-    if (!m) return;
-    traces.push({
-      x: m.N, y: m.mod,
-      type: "scatter", mode: "lines",
-      name: `|u_k(N)| · ${m.name}`,
-      line: { color: modeColors[idx % modeColors.length], width: 2 },
-      hovertemplate: `${m.name}<br>N=%{x:.2f}<br>|u_k|=%{y:.3e}<extra></extra>`,
-    });
+  if (!msResult) return;
+  const names = ["k★ (pivot)", "10 k★"], cols = [COLORS.cyan, COLORS.amber];
+  const traces = [], shapes = [];
+  msResult.modeEvol.forEach((m, t) => {
+    if (!m.N.length) return;
+    traces.push({ x:m.N, y:m.mod.map(v=>v*Math.sqrt(msResult.norm)), type:"scatter", mode:"lines", name:`√𝒫ℛ(k,N) · ${names[t]}`,
+      line:{color:cols[t],width:2}, hovertemplate:`${names[t]}<br>N=%{x:.2f}<br>|ℛ|·k^{3/2}/√2π=%{y:.3e}<extra></extra>` });
+    const c = m.aHoverk.findIndex(v => v >= 1);
+    if (c > 0) shapes.push({type:"line",x0:m.N[c],x1:m.N[c],y0:0,y1:1,yref:"paper",line:{color:cols[t],width:1.2,dash:"dash"}});
   });
-  const bg = msResult.bg;
-  // Mark horizon crossing for pivot (aH/k = 1)
-  const shapes = [], annotations = [];
-  modes.forEach((m, idx) => {
-    if (!m) return;
-    const cross_i = m.aHoverk.findIndex(v => v >= 1.0);
-    if (cross_i > 0) {
-      const Ncross = m.N[cross_i];
-      shapes.push({
-        type:"line", x0:Ncross, x1:Ncross, y0:0, y1:1, yref:"paper",
-        line:{color:modeColors[idx], width:1.2, dash:"dash"}
-      });
-      annotations.push({
-        x:Ncross, y:0.85-idx*0.12, yref:"paper",
-        text:"aH=k", showarrow:false,
-        font:{color:modeColors[idx], size:9}, xanchor:"left"
-      });
-    }
-  });
-  Plotly.react("plotMSMode", traces, {
-    ...PLT,
-    xaxis: { ...PLT.xaxis, title:{text:"N (e-folds from end)", font:{color:"#5a7080",size:11}} },
-    yaxis: { ...PLT.yaxis, title:{text:"|u_k(N)|", font:{color:"#5a7080",size:11}}, type:"log" },
-    shapes, annotations,
-    legend: { ...PLT.legend, x:0.6, y:0.99 },
-  }, PLOTLY_CONFIG);
+  Plotly.react("plotMSMode", traces, { ...PLT,
+    xaxis:{...PLT.xaxis,title:{text:"N before end of inflation"},autorange:"reversed"},
+    yaxis:{...PLT.yaxis,title:{text:"√𝒫ℛ(k, N)"},type:"log"}, shapes, legend:{...PLT.legend,x:0.02,y:0.98} }, PLOTLY_CONFIG);
 }
 
-// ── UPDATE MS OBSERVABLES ─────────────────────────────────────────────────
-function updateMSObservables(result, ns_ms, r_ms, PR_pivot, alpha_ms) {
+function updateMSNsRunPlot() {
+  if (!msResult) return;
+  const { kArr, PR_ms } = msResult;
+  const lk = [], lp = [];
+  kArr.forEach((k, i) => { if (PR_ms[i] > 0) { lk.push(Math.log(k)); lp.push(Math.log(PR_ms[i])); } });
+  if (lk.length < 4) return;
+  const kp = [], ns = [];
+  for (let i = 1; i < lk.length-1; i++) { kp.push(Math.exp(lk[i])); ns.push(1 + (lp[i+1]-lp[i-1])/(lk[i+1]-lk[i-1])); }
+  const ns_sr = computedData?.pivots[state.Nstar]?.ns;
+  const lo = Math.min(0.92, ...ns.filter(v=>v>-50)), hi = Math.max(1.05, ...ns.filter(v=>v<50));
+  Plotly.react("plotMSNsRun", [
+    { x:kp, y:ns, type:"scatter", mode:"lines+markers", name:"nₛ(k) MS", line:{color:COLORS.cyan,width:2.2}, marker:{size:3} },
+    ...(ns_sr ? [{ x:[kp[0],kp[kp.length-1]], y:[ns_sr,ns_sr], type:"scatter", mode:"lines", name:`nₛ(SR) = ${ns_sr.toFixed(4)}`, line:{color:COLORS.amber,dash:"dash"} }] : []),
+  ], { ...PLT, xaxis:{...PLT.xaxis,title:{text:"k / k★"},type:"log"},
+       yaxis:{...PLT.yaxis,title:{text:"nₛ(k)"},range:[Math.max(lo,-6),Math.min(hi,6)]},
+       shapes:[{type:"rect",xref:"paper",x0:0,x1:1,y0:0.960,y1:0.975,fillcolor:"rgba(48,208,128,0.12)",line:{width:0},layer:"below"}],
+       legend:{...PLT.legend,x:0.6,y:0.99} }, PLOTLY_CONFIG);
+}
+
+// constraint curves embedded from github.com/ouseph444/multimodal-pbh-gamma (fig1/)
+function constraintTraces(group, spec) {
+  const out = [];
+  spec.forEach(([name, mode, color, label]) => {
+    const c = CONSTRAINTS[group][name]; if (!c) return;
+    const base = { x:c[0], type:"scatter", mode:"lines", name:label, hoverinfo:"name",
+                   line:{color, width:1, dash: mode === "future" ? "dot" : "solid"}, showlegend:false };
+    if (mode === "upper") out.push({ ...base, y:c[1], fill:"toself", fillcolor:color.replace("rgb","rgba").replace(")",",0.18)") });
+    else if (mode === "lower") out.push({ ...base, y:c[1] });
+    else out.push({ ...base, y:c[1] });
+  });
+  return out;
+}
+function closedUpper(x, y, top) { return [[...x, x[x.length-1], x[0]], [...y, top, top]]; }
+
+function updatePBHPlot() {
+  if (!msResult) return;
+  const grey = "rgb(110,130,150)", purple = "rgb(150,100,210)";
+  // ── P_R(k) in physical units with existing limits
+  const psTr = [];
+  ["L_U","PL_U","FIRAS","PTA"].forEach(n => { const c = CONSTRAINTS.ps[n]; if (!c) return;
+    const [x,y] = closedUpper(c[0], c[1], 10);
+    psTr.push({ x, y, type:"scatter", mode:"lines", fill:"toself", fillcolor:"rgba(110,130,150,0.22)", line:{color:grey,width:1}, name:n, hoverinfo:"name", showlegend:false }); });
+  ["L_L","PL_L"].forEach(n => { const c = CONSTRAINTS.ps[n]; if (!c) return;
+    const [x,y] = closedUpper(c[0], c[1], 1e-12);
+    psTr.push({ x, y, type:"scatter", mode:"lines", fill:"toself", fillcolor:"rgba(110,130,150,0.22)", line:{color:grey,width:1}, name:n, hoverinfo:"name", showlegend:false }); });
+  ["SKA","PIXIE","BBO","LISA","ET"].forEach(n => { const c = CONSTRAINTS.ps[n]; if (!c) return;
+    psTr.push({ x:c[0], y:c[1], type:"scatter", mode:"lines", line:{color:purple,width:1.3,dash:"dot"}, name:n+" (future)", hoverinfo:"name", showlegend:false }); });
+  { const c = CONSTRAINTS.ps["PBHDM"]; if (c) psTr.push({ x:c[0], y:c[1], type:"scatter", mode:"lines", line:{color:COLORS.red,width:1.2,dash:"dash"}, name:"PBH bound", hoverinfo:"name", showlegend:false }); }
+  psTr.push({ x:msResult.kPhys, y:msResult.PR_ms, type:"scatter", mode:"lines", name:"𝒫ℛ (MS)", line:{color:COLORS.cyan,width:2.5},
+              hovertemplate:"k=%{x:.3e} Mpc⁻¹<br>𝒫ℛ=%{y:.3e}<extra></extra>" });
+  Plotly.react("plotPBHps", psTr, { ...PLT, showlegend:false,
+    xaxis:{...PLT.xaxis,title:{text:"k  [Mpc⁻¹]"},type:"log",range:[-4.5,19],exponentformat:"power",dtick:2},
+    yaxis:{...PLT.yaxis,title:{text:"𝒫ℛ(k)"},type:"log",range:[-10.5,0],exponentformat:"power"},
+    annotations:[["Planck",3e-3,3e-8],["Lyα",1,3e-8],["FIRAS",30,3e-3],["PTA",1e7,2e-2],["μ-dist. (PIXIE)",50,3e-7],["LISA",1e12,3e-3],["ET",1e16,1e-3]]
+      .map(([t,x,y]) => ({x:Math.log10(x),y:Math.log10(y),text:t,showarrow:false,font:{size:9,color:"#8aa"}})) }, PLOTLY_CONFIG);
+
+  // ── f_PBH(M)
+  const fTr = [];
+  const fl = [["EGg","EG γ"],["Femto","Femto"],["HSC","HSC"],["EROS1","EROS"],["EROS2","EROS"],["WD","WD"],["GW","LVK"],["UFD","UFD"],["XRY","X-ray"],["Radio","Radio"],["CMB","CMB"]];
+  fl.forEach(([n,l]) => { const c = CONSTRAINTS.fpbh[n]; if (!c) return;
+    const [x,y] = closedUpper(c[0], c[1], 10);
+    fTr.push({ x, y, type:"scatter", mode:"lines", fill:"toself", fillcolor:"rgba(110,130,150,0.22)", line:{color:grey,width:1}, name:l, hoverinfo:"name", showlegend:false }); });
+  const sel = msResult.Mgrid.map((_, i) => i).filter(i => msResult.fgrid[i] > 1e-12);
+  fTr.push({ x:sel.map(i=>msResult.Mgrid[i]), y:sel.map(i=>msResult.fgrid[i]), type:"scatter", mode:"lines", name:"f_PBH(M)",
+             line:{color:COLORS.cyan,width:2.5}, hovertemplate:"M=%{x:.3e} g<br>f=%{y:.3e}<extra></extra>" });
+  Plotly.react("plotPBHf", fTr, { ...PLT, showlegend:false,
+    xaxis:{...PLT.xaxis,title:{text:"M_PBH  [g]"},type:"log",range:[15,38],exponentformat:"power",dtick:2},
+    yaxis:{...PLT.yaxis,title:{text:"f_PBH(M)"},type:"log",range:[-6,0.5],exponentformat:"power"},
+    annotations:[{x:0.02,y:0.96,xref:"paper",yref:"paper",xanchor:"left",showarrow:false,font:{color:COLORS.cyan,size:11},
+      bgcolor:PLT.annBg,text:`f_PBH,tot = ${msResult.fTot.toExponential(2)}   𝒫ℛ,peak = ${msResult.PRpeak.toExponential(2)}`}] }, PLOTLY_CONFIG);
+  document.getElementById("pbhStatus").textContent =
+    msResult.PRpeak < 1e-4 ? "no peak in 𝒫ℛ → f_PBH ≈ 0 (try the PBH bump preset)" :
+    `peak at k = ${msResult.kpeak.toExponential(2)} Mpc⁻¹  ↔  M ≈ ${MOfk(msResult.kpeak).toExponential(2)} g`;
+}
+
+function updateGWPlot() {
+  const traces = [];
+  const det = [["LISA1","LISA"],["DECIGO_GW","DECIGO"],["BBO_GW","BBO"],["ET","ET"],["CE","CE"],["HLVK","LVK"],["SKA1","SKA"],["THEIA","THEIA"],["Mu","μAres"]];
+  const pal = ["#9060d0","#d04080","#4090e0","#e05040","#f07030","#30d080","#e8a020","#20c0d0","#a0a0a0"];
+  det.forEach(([n,l],i) => { const c = CONSTRAINTS.gw[n]; if (!c) return;
+    traces.push({ x:c[0], y:c[1], type:"scatter", mode:"lines", line:{color:pal[i],width:1.2,dash:"dot"}, name:l, hoverinfo:"name" }); });
+  { const c = CONSTRAINTS.gw["NanGrav"]; if (c) traces.push({ x:c[0], y:c[1], type:"scatter", mode:"markers", marker:{size:4,color:"#888"}, name:"NANOGrav 15yr", hoverinfo:"name" }); }
+  if (msResult && msResult.gw) {
+    const i = msResult.gw.om.map((v, j) => j).filter(j => msResult.gw.om[j] > 1e-25);
+    traces.push({ x:i.map(j=>msResult.gw.f[j]), y:i.map(j=>msResult.gw.om[j]), type:"scatter", mode:"lines", name:"Ω_GW h² (induced)",
+                  line:{color:COLORS.cyan,width:2.8}, hovertemplate:"f=%{x:.3e} Hz<br>Ω h²=%{y:.3e}<extra></extra>" });
+  }
+  Plotly.react("plotGW", traces, { ...PLT,
+    xaxis:{...PLT.xaxis,title:{text:"f  [Hz]"},type:"log",range:[-9.5,3],exponentformat:"power"},
+    yaxis:{...PLT.yaxis,title:{text:"Ω_GW h²"},type:"log",range:[-17,-5],exponentformat:"power"},
+    legend:{...PLT.legend,x:1.01,y:1,xanchor:"left"}, margin:{...PLT.margin,r:120} }, PLOTLY_CONFIG);
+  document.getElementById("gwStatus").textContent = (msResult && msResult.gw)
+    ? `peak Ω_GW h² = ${Math.max(...msResult.gw.om).toExponential(2)}` : "no peak in 𝒫ℛ → induced GWs negligible";
+}
+
+// ── MS OBSERVABLES ──────────────────────────────────────────────────────
+function updateMSObservables(result, ns_ms, r_ms, PRraw, alpha_ms) {
   function setCard(id, valId, val, ok) {
-    const card = document.getElementById(id);
-    const el   = document.getElementById(valId);
+    const card = document.getElementById(id), el = document.getElementById(valId);
     if (!card || !el) return;
     el.textContent = val;
     card.className = "obs-card" + (ok === true ? " ok" : ok === false ? " bad" : "");
   }
-
   if (!result) {
-    setCard("obs_ms_ns",    "val_ms_ns",    "—", null);
-    setCard("obs_ms_r",     "val_ms_r",     "—", null);
-    setCard("obs_ms_dns",   "val_ms_dns",   "—", null);
-    setCard("obs_ms_alpha", "val_ms_alpha", "—", null);
-    setCard("obs_ms_PR",    "val_ms_PR",    "—", null);
-    return;
+    ["ns","r","dns","alpha","PR","fpbh"].forEach(k => setCard("obs_ms_"+k, "val_ms_"+k, "—", null)); return;
   }
-
   const ns_sr = computedData?.pivots[state.Nstar]?.ns;
   const dns = (ns_ms !== null && ns_sr) ? ns_ms - ns_sr : null;
-
-  const nsOk    = ns_ms !== null && ns_ms >= 0.960 && ns_ms <= 0.975;
-  const rOk     = r_ms  !== null && r_ms < 0.064;
-  const dnsOk   = dns   !== null && Math.abs(dns) < 0.005;
-  // Planck 2018 running constraint: α = −0.0045 ± 0.0067 (1σ) — consistent with 0
-  const alphaOk = alpha_ms !== null && Math.abs(alpha_ms) < 0.013;
-  const PRtxt   = PR_pivot ? PR_pivot.toExponential(3) : "—";
-  const PRok    = PR_pivot ? Math.abs(Math.log10(PR_pivot/As)) < 0.5 : null;
-
-  setCard("obs_ms_ns",    "val_ms_ns",    ns_ms   !== null ? ns_ms.toFixed(5)   : "—", nsOk);
-  setCard("obs_ms_r",     "val_ms_r",     r_ms    !== null ? r_ms.toFixed(5)    : "—", rOk);
-  setCard("obs_ms_dns",   "val_ms_dns",   dns     !== null ? (dns>=0?"+":"") + dns.toFixed(5) : "—", dnsOk);
-  setCard("obs_ms_alpha", "val_ms_alpha", alpha_ms !== null ? (alpha_ms>=0?"+":"") + alpha_ms.toExponential(3) : "—", alphaOk);
-  setCard("obs_ms_PR",    "val_ms_PR",    PRtxt, PRok);
+  setCard("obs_ms_ns", "val_ms_ns", ns_ms !== null ? ns_ms.toFixed(5) : "—", ns_ms !== null && ns_ms >= 0.957 && ns_ms <= 0.973);
+  setCard("obs_ms_r", "val_ms_r", r_ms.toExponential(3), r_ms < 0.036);
+  setCard("obs_ms_dns", "val_ms_dns", dns !== null ? (dns>=0?"+":"") + dns.toFixed(5) : "—", dns !== null && Math.abs(dns) < 0.005);
+  setCard("obs_ms_alpha", "val_ms_alpha", alpha_ms !== null ? (alpha_ms>=0?"+":"") + alpha_ms.toExponential(2) : "—", alpha_ms !== null && Math.abs(alpha_ms) < 0.013);
+  // raw amplitude with the preset's V₀ → how V₀ must be rescaled for Aₛ
+  setCard("obs_ms_PR", "val_ms_PR", `${PRraw.toExponential(3)}  →  V₀ × ${(As/PRraw).toExponential(3)}`, Math.abs(Math.log10(PRraw/As)) < 0.05);
+  setCard("obs_ms_fpbh", "val_ms_fpbh", result.fTot > 0 ? result.fTot.toExponential(3) : "0", result.fTot <= 1);
 }
 
-// ── UPDATE RUNNING SPECTRAL INDEX PLOT ────────────────────────────────────
-function updateMSNsRunPlot() {
-  if (!msResult) return;
-  const { kArr, PR_ms } = msResult;
-
-  // Collect valid points
-  const lnk = [], lnP = [];
-  for (let i = 0; i < kArr.length; i++) {
-    if (PR_ms[i] !== null && PR_ms[i] > 0) {
-      lnk.push(Math.log(kArr[i]));
-      lnP.push(Math.log(PR_ms[i]));
-    }
-  }
-  if (lnk.length < 4) return;
-
-  // Numerical derivative: n_s(k) = 1 + d ln P_R / d ln k
-  // Use central differences, skip endpoints
-  const kPlot = [], nsRun = [];
-  for (let i = 1; i < lnk.length - 1; i++) {
-    const dlogP = (lnP[i+1] - lnP[i-1]) / (lnk[i+1] - lnk[i-1]);
-    kPlot.push(Math.exp(lnk[i]));
-    nsRun.push(1.0 + dlogP);
-  }
-
-  const ns_sr = computedData?.pivots[state.Nstar]?.ns ?? null;
-
-  Plotly.react("plotMSNsRun", [
-    {
-      x: kPlot, y: nsRun,
-      type: "scatter", mode: "lines+markers",
-      name: "nₛ(k)  MS",
-      line: { color: COLORS.cyan, width: 2.2 },
-      marker: { size: 4, color: COLORS.cyan },
-      hovertemplate: "k/k★=%{x:.3f}<br>nₛ=%{y:.5f}<extra></extra>",
-    },
-    ...(ns_sr ? [{
-      x: [kPlot[0], kPlot[kPlot.length-1]],
-      y: [ns_sr, ns_sr],
-      type: "scatter", mode: "lines",
-      name: `nₛ(SR) = ${ns_sr.toFixed(4)}`,
-      line: { color: COLORS.amber, width: 1.5, dash: "dash" },
-      hoverinfo: "skip",
-    }] : []),
-  ], {
-    ...PLT,
-    xaxis: { ...PLT.xaxis, title:{text:"k / k★", font:{color:"#5a7080",size:11}}, type:"log" },
-    yaxis: {
-      ...PLT.yaxis,
-      title:{text:"nₛ(k)", font:{color:"#5a7080",size:11}},
-      range: [0.92, 1.05],
-    },
-    shapes: [
-      // Planck 1σ band: 0.960–0.975
-      { type:"rect", xref:"paper", x0:0, x1:1,
-        y0:0.960, y1:0.975, yref:"y",
-        fillcolor:"rgba(48,208,128,0.12)",
-        line:{color:"rgba(48,208,128,0.3)", width:1},
-        layer:"below" },
-      // ns=1 line
-      { type:"line", xref:"paper", x0:0, x1:1, y0:1, y1:1,
-        line:{color:"#1c3040", width:1} },
-    ],
-    annotations: [
-      { x:1.0, y:0.9675, xref:"x", yref:"y",
-        text:"Planck 1σ band", showarrow:false,
-        font:{color:COLORS.green, size:9}, yanchor:"bottom", xanchor:"center" },
-    ],
-    legend: { ...PLT.legend, x:0.6, y:0.99 },
-  }, PLOTLY_CONFIG);
-}
 const _origRunUpdate = runUpdate;
 // Override scheduleUpdate to also trigger MS when enabled
 const _origScheduleUpdate = scheduleUpdate;
