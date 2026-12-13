@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>INFLATION EXPLORER — Slow-Roll, Mukhanov–Sasaki, n_s–r, PBH &amp; Induced GW Console</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
-<!-- html2pdf for PDF export -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<!-- jsPDF for the PDF report -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 /* ============================================================
    DESIGN SYSTEM — Scientific Console / Phosphor Terminal
@@ -1577,62 +1577,168 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// ── EXPORT: PNG / JPG / PDF report ─────────────────────────────
+// PDF is built directly with jsPDF from Plotly images (no DOM rasterising, so the
+// result no longer depends on scroll position or theme — the old html2pdf export
+// produced blank pages). Plots are re-rendered with a white, print-friendly layout.
+const EXPORT_PLOTS = [
+  ["plotV",       "Inflaton potential V(phi)"],
+  ["plotSR",      "Slow-roll parameters epsilon(phi), eta(phi)"],
+  ["plotN",       "Number of e-folds N(phi)"],
+  ["plotPhase",   "Phase portrait dphi/dN vs phi"],
+  ["plotNsR",     "n_s - r plane with Planck 2018 and BICEP/Keck 2018"],
+  ["plotPS",      "Primordial power spectra (slow roll)"],
+  ["plotMSPS",    "Mukhanov-Sasaki power spectrum"],
+  ["plotMSError", "Relative error: MS vs slow-roll formula"],
+  ["plotMSMode",  "Mode evolution"],
+  ["plotMSNsRun", "Running spectral index n_s(k)"],
+  ["plotPBHps",   "Curvature power spectrum vs existing limits"],
+  ["plotPBHf",    "PBH abundance f_PBH(M) vs existing limits"],
+  ["plotGW",      "Scalar-induced gravitational waves"],
+];
+function visiblePlots() {
+  return EXPORT_PLOTS.filter(([id]) => {
+    const gd = document.getElementById(id);
+    return gd && gd.data && gd.data.length && gd.offsetParent !== null;
+  });
+}
+function printFigure(gd) {
+  const L = JSON.parse(JSON.stringify(gd.layout || {}));
+  const ink = "#222222", grid = "#e2e6ea";
+  L.paper_bgcolor = "#ffffff"; L.plot_bgcolor = "#ffffff";
+  L.font = { ...(L.font || {}), color: ink, family: "Helvetica, Arial, sans-serif" };
+  Object.keys(L).filter(k => /^[xy]axis\d*$/.test(k)).forEach(k => {
+    const ax = L[k];
+    ax.gridcolor = grid; ax.zerolinecolor = "#c8ced4"; ax.linecolor = "#9aa3ab";
+    ax.tickfont = { ...(ax.tickfont || {}), color: "#333333", family: "Helvetica, Arial, sans-serif" };
+    if (ax.title && ax.title.font) ax.title.font.color = ink;
+  });
+  if (L.legend) L.legend = { ...L.legend, bgcolor: "rgba(255,255,255,0.9)", bordercolor: "#c8ced4", font: { ...(L.legend.font || {}), color: ink } };
+  (L.annotations || []).forEach(a => { if (a.bgcolor) a.bgcolor = "rgba(255,255,255,0.9)"; });
+  // dark-theme reference lines drawn in background colours stay visible on white
+  (L.shapes || []).forEach(s => { if (s.line && /^#1c3040/i.test(s.line.color || "")) s.line.color = "#9aa3ab"; });
+  delete L.width; delete L.height;
+  const data = gd.data.map(t => {
+    const c = { ...t };
+    if (c.marker && c.marker.line && c.marker.line.color === "white") c.marker = { ...c.marker, line: { ...c.marker.line, color: "#333" } };
+    return c;
+  });
+  return { data, layout: L };
+}
+
 async function downloadAllGraphs(format) {
   document.getElementById("downloadMenu").style.display = "none";
-  let plots = ["plotV", "plotSR", "plotN", "plotPhase", "plotNsR", "plotPS"];
-  
-  if (format === 'png' || format === 'jpg') {
-    for (let id of plots) {
-      const gd = document.getElementById(id);
-      if (gd && gd.data) {
-        await Plotly.downloadImage(gd, { format: format === 'jpg' ? 'jpeg' : 'png', width: 1200, height: 800, filename: id });
+  const plots = visiblePlots();
+  if (!plots.length) { alert("Nothing to export yet — wait for the plots to finish computing."); return; }
+  const prevStatus = document.getElementById("statusText").textContent;
+  setStatus("EXPORTING…");
+  try {
+    if (format === "png" || format === "jpg") {
+      for (const [id] of plots) {
+        await Plotly.downloadImage(printFigure(document.getElementById(id)),
+          { format: format === "jpg" ? "jpeg" : "png", width: 1000, height: 620, scale: 2, filename: `InflationLab_${state.preset}_${id}` });
       }
-    }
-  } else if (format === 'pdf') {
-    // Requires html2pdf library
-    if (typeof html2pdf === "undefined") {
-      alert("PDF generation library not loaded. Ensure internet connection for CDN.");
       return;
     }
-    // We create a temporary hidden container with all plots cloned
-    const tempContainer = document.createElement("div");
-    tempContainer.style.width = "800px";
-    tempContainer.style.background = "#080b0e"; // force dark bg for pdf
-    tempContainer.style.padding = "20px";
-    // Header
-    const title = document.createElement("h1");
-    title.style.color = "#e8a020";
-    title.style.fontFamily = "sans-serif";
-    title.innerText = "Inflation Explorer Report: " + state.preset;
-    tempContainer.appendChild(title);
-    
-    // Convert and append each plot to images to put in PDF
-    for (let id of plots) {
-      const gd = document.getElementById(id);
-      if (gd && gd.data) {
-        try {
-          const imgUrl = await Plotly.toImage(gd, { format: 'png', width: 800, height: 500 });
-          const img = document.createElement("img");
-          img.src = imgUrl;
-          img.style.width = "100%";
-          img.style.marginBottom = "20px";
-          tempContainer.appendChild(img);
-        } catch (e) { console.warn("Failed to capture plot", id, e); }
-      }
-    }
-    document.body.appendChild(tempContainer);
-    // Print PDF
-    const opt = {
-      margin: 10,
-      filename: `InflationLab_Report_${state.preset}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
-    html2pdf().set(opt).from(tempContainer).save().then(() => {
-      document.body.removeChild(tempContainer);
-    });
+    if (!window.jspdf || !window.jspdf.jsPDF) { alert("PDF library not loaded (needs an internet connection for the CDN)."); return; }
+    await buildPdfReport(plots);
+  } catch (e) {
+    console.error(e); alert("Export failed: " + e.message);
+  } finally {
+    setStatus(prevStatus === "EXPORTING…" ? "READY" : prevStatus);
   }
+}
+
+function pdfSafe(s) {          // jsPDF core fonts are Latin-1 only
+  const map = { "φ":"phi", "ε":"eps", "η":"eta", "ξ":"xi", "λ":"lambda", "α":"alpha", "σ":"sigma", "μ":"mu", "π":"pi",
+    "₀":"0", "★":"*", "ₛ":"s", "²":"^2", "³":"^3", "⁴":"^4", "⁻":"^-", "¹":"1", "·":"*", "−":"-", "√":"sqrt", "≪":"<<",
+    "→":"->", "𝒫":"P", "ℛ":"R", "Ω":"Omega", "Δ":"Delta", "₍":"(", "₎":")", "–":"-", "×":"x", "☉":"sun" };
+  return String(s).replace(/[^\x20-\x7E]/g, c => map[c] ?? "");
+}
+function fmt(v, d = 4) {
+  if (v === null || v === undefined || !isFinite(v)) return "-";
+  const a = Math.abs(v); return (a !== 0 && (a < 1e-3 || a >= 1e4)) ? v.toExponential(d-1) : v.toFixed(d);
+}
+
+async function buildPdfReport(plots) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+  const W = 210, M = 15, CW = W - 2*M;
+  const amber = [216, 128, 0], ink = [34, 34, 34], grey = [110, 120, 130], line = [210, 216, 222];
+
+  // ── page 1: summary ──
+  doc.setFillColor(15, 22, 29); doc.rect(0, 0, W, 30, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(232, 160, 32); doc.text("INFLATION", M, 17);
+  doc.setTextColor(32, 192, 208); doc.text("LAB", M + doc.getTextWidth("INFLATION"), 17);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(200, 216, 224);
+  doc.text("Slow-roll, Mukhanov-Sasaki, PBH & induced-GW report  |  M_pl = 1", M, 24);
+  doc.text(new Date().toLocaleString(), W - M, 24, { align: "right" });
+
+  let y = 42;
+  const heading = t => { doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...amber); doc.text(t, M, y);
+                         doc.setDrawColor(...line); doc.line(M, y + 1.5, W - M, y + 1.5); y += 7; };
+  const row = (k, v, x = M, w = CW) => { doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...grey); doc.text(pdfSafe(k), x, y);
+                         doc.setTextColor(...ink); doc.setFont("courier", "normal"); doc.text(pdfSafe(v), x + 48, y, { maxWidth: w - 48 }); };
+
+  const ep = getExprAndParams();
+  const presetName = document.getElementById("presetSelect").selectedOptions[0]?.textContent || state.preset;
+  heading("Model");
+  row("Preset", presetName); y += 5.5;
+  row("V(phi)", ep ? ep.expr.replace(/\*\*/g, "^") : "-"); y += 5.5 * Math.max(1, Math.ceil(pdfSafe(ep?.expr || "").length / 70));
+  if (ep) Object.entries(ep.paramVals).forEach(([k, v]) => { row("  " + k, fmt(v, 6)); y += 5.5; });
+  row("phi range", `${fmt(state.phiMin,3)} - ${fmt(state.phiMax,2)}`); y += 5.5;
+  row("Pivot N*", String(state.Nstar)); y += 9;
+
+  const d = computedData, p = d?.pivots?.[state.Nstar];
+  heading("Slow-roll observables at the pivot");
+  const half = CW/2;
+  const pairs = [["n_s", fmt(p?.ns, 5)], ["r", fmt(p?.r, 5)], ["eps*", fmt(p?.eps_star)], ["eta*", fmt(p?.eta_star)],
+                 ["phi*", fmt(p?.phi_star, 3)], ["phi_end", fmt(d?.phi_end, 3)]];
+  pairs.forEach(([k, v], i) => { const x = M + (i % 2) * half; row(k, v, x, half); if (i % 2) y += 5.5; });
+  y += 4;
+
+  if (typeof msResult !== "undefined" && msResult) {
+    heading("Exact Mukhanov-Sasaki results");
+    const gwPeak = msResult.gw ? Math.max(...msResult.gw.om) : null;
+    const ms = [["n_s (MS)", fmt(msResult.ns_ms, 5)], ["r (MS)", fmt(msResult.r_ms)], ["alpha_s", fmt(msResult.alpha_ms)],
+                ["P_R(k*) raw", fmt(msResult.PR_pivot_raw)], ["V0 rescale for A_s", fmt(msResult.norm)],
+                ["P_R peak", fmt(msResult.PRpeak)], ["k_peak [1/Mpc]", fmt(msResult.kpeak)],
+                ["f_PBH total", fmt(msResult.fTot)], ["M at peak [g]", msResult.PRpeak > 1e-4 ? fmt(MOfk(msResult.kpeak)) : "-"],
+                ["Omega_GW h^2 peak", fmt(gwPeak)]];
+    ms.forEach(([k, v], i) => { const x = M + (i % 2) * half; row(k, v, x, half); if (i % 2) y += 5.5; });
+    if (ms.length % 2) y += 5.5;
+    y += 4;
+  }
+
+  heading("Conventions & data");
+  doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor(...grey);
+  const notes = [
+    "Observational targets: Planck 2018 n_s = 0.9649 +/- 0.0042; BICEP/Keck 2018 r < 0.036 (95% CL); A_s = 2.1e-9 at k* = 0.05/Mpc.",
+    "n_s - r contours: Planck 2018 X (Fig. 8), digitised in github.com/kdemirel/Planck-constraints-r-vs-ns-plot (68/95 labels assigned by nesting).",
+    "PBH: Press-Schechter, sigma = (4/9) sqrt(P_R), delta_c = 0.414, gamma = 0.2. Induced GWs: radiation-era kernel, Omega h^2 = 1.6e-5 Omega(eta_c).",
+    "PBH / GW / P_R limits: github.com/ouseph444/multimodal-pbh-gamma (fig1/data, fig1/Powerspectra).",
+  ];
+  notes.forEach(n => { const lines = doc.splitTextToSize(n, CW); doc.text(lines, M, y); y += 4.2 * lines.length + 1; });
+
+  // ── plots: two per page ──
+  const imgW = CW, imgH = imgW * 0.56;
+  let slot = 0;
+  for (const [id, title] of plots) {
+    if (slot % 2 === 0) { doc.addPage(); y = 16; }
+    const gd = document.getElementById(id);
+    const url = await Plotly.toImage(printFigure(gd), { format: "png", width: 900, height: 504, scale: 2.5 });
+    doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...ink);
+    doc.text(pdfSafe(title), M, y); y += 3;
+    doc.addImage(url, "PNG", M, y, imgW, imgH, undefined, "FAST");
+    doc.setDrawColor(...line); doc.rect(M, y, imgW, imgH);
+    y += imgH + 12; slot++;
+  }
+  const n = doc.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8); doc.setTextColor(...grey);
+    doc.text(`Inflation Explorer  |  ${pdfSafe(presetName)}  |  page ${i} / ${n}`, W/2, 290, { align: "center" });
+  }
+  doc.save(`InflationLab_Report_${state.preset}.pdf`);
 }
 
 // ── NUMERICAL DIFFERENTIATION ────────────────────────────────
