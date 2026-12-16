@@ -3,711 +3,465 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>INFLATION EXPLORER — Slow-Roll, Mukhanov–Sasaki, n_s–r, PBH &amp; Induced GW Console</title>
+<meta name="theme-color" content="#f5f5f7"/>
+<title>Inflation Explorer — slow roll, Mukhanov–Sasaki, n_s–r, PBHs and induced GWs</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
 <!-- jsPDF for the PDF report -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 /* ============================================================
-   DESIGN SYSTEM — Scientific Console / Phosphor Terminal
+   DESIGN SYSTEM — Apple-inspired (light default, dark + print themes)
    ============================================================ */
-@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oxanium:wght@300;400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap');
-
 :root {
-  --bg:          #080b0e;
-  --bg2:         #0c1014;
-  --bg3:         #111820;
-  --panel:       #0f161d;
-  --border:      #1c2d3a;
-  --border2:     #253545;
-  --amber:       #e8a020;
-  --amber-dim:   #7a5010;
-  --amber-glow:  #f0c060;
-  --cyan:        #20c0d0;
-  --cyan-dim:    #0a4850;
-  --green:       #30d080;
-  --green-dim:   #0a3820;
-  --red:         #e05040;
-  --red-dim:     #3a1510;
-  --blue:        #4090e0;
-  --purple:      #9060d0;
-  --text:        #c8d8e0;
-  --text-dim:    #5a7080;
-  --text-bright: #e8f0f4;
-  --mono:        'Share Tech Mono', 'DM Mono', monospace;
-  --display:     'Oxanium', sans-serif;
-}
-
-/* ── THEMES ───────────────────────────────────────────── */
-body.theme-light {
-  --bg:          #f4f7f9;
-  --bg2:         #e8eef2;
+  color-scheme: light;
+  --bg:          #f5f5f7;
+  --bg2:         #ebebf0;
   --bg3:         #ffffff;
   --panel:       #ffffff;
-  --border:      #d1dce5;
-  --border2:     #b0c4d4;
-  --text:        #2d3a45;
-  --text-dim:    #5a7080;
-  --text-bright: #141b22;
-  --amber:       #d88000;
-  --cyan:        #0090a8;
-  --green:       #109050;
-  --red:         #d03020;
+  --border:      rgba(0,0,0,0.08);
+  --border2:     rgba(0,0,0,0.16);
+  --text:        #1d1d1f;
+  --text-dim:    #6e6e73;
+  --text-dim-2:  #58585d;
+  --text-bright: #000000;
+  --accent:      #0066cc;
+  --accent-fill: #0071e3;
+  --accent-soft: rgba(0,113,227,0.10);
+  --amber:       #b25000;
+  --amber-dim:   rgba(178,80,0,0.35);
+  --amber-glow:  #b25000;
+  --cyan:        #00708f;
+  --cyan-dim:    rgba(0,112,143,0.3);
+  --green:       #1d7a34;
+  --green-dim:   rgba(29,122,52,0.28);
+  --red:         #c9152a;
+  --red-dim:     rgba(201,21,42,0.28);
+  --blue:        #0066cc;
+  --purple:      #8944ab;
+  --grad-a:      #0066cc;
+  --grad-b:      #8944ab;
+  --nav-bg:      rgba(245,245,247,0.72);
+  --shadow-sm:   0 1px 2px rgba(0,0,0,0.04), 0 2px 8px rgba(0,0,0,0.04);
+  --shadow-md:   0 4px 24px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.05);
+  --shadow-lg:   0 12px 40px rgba(0,0,0,0.10), 0 2px 6px rgba(0,0,0,0.05);
+  --radius-lg:   22px;
+  --radius-md:   14px;
+  --radius-sm:   10px;
+  --ease-out:    cubic-bezier(0.165, 0.84, 0.44, 1);
+  --sans:        -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Inter", Arial, sans-serif;
+  --display:     -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Inter", Arial, sans-serif;
+  --mono:        "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+body.theme-dark {
+  color-scheme: dark;
+  --bg:          #000000;
+  --bg2:         #111113;
+  --bg3:         #1c1c1e;
+  --panel:       #1c1c1e;
+  --border:      rgba(255,255,255,0.10);
+  --border2:     rgba(255,255,255,0.18);
+  --text:        #f5f5f7;
+  --text-dim:    #a1a1a6;
+  --text-dim-2:  #b4b4b9;
+  --text-bright: #ffffff;
+  --accent:      #2997ff;
+  --accent-soft: rgba(41,151,255,0.14);
+  --amber:       #ff9f0a;
+  --amber-dim:   rgba(255,159,10,0.4);
+  --amber-glow:  #ff9f0a;
+  --cyan:        #64d2ff;
+  --cyan-dim:    rgba(100,210,255,0.3);
+  --green:       #30d158;
+  --green-dim:   rgba(48,209,88,0.3);
+  --red:         #ff6961;
+  --red-dim:     rgba(255,105,97,0.32);
+  --blue:        #2997ff;
+  --purple:      #bf5af2;
+  --grad-a:      #2997ff;
+  --grad-b:      #bf5af2;
+  --nav-bg:      rgba(22,22,23,0.72);
+  --shadow-sm:   none;
+  --shadow-md:   none;
+  --shadow-lg:   0 12px 40px rgba(0,0,0,0.5);
 }
 body.theme-classic {
   --bg:          #ffffff;
-  --bg2:         #f0f0f0;
-  --bg3:         #fafafa;
+  --bg2:         #f2f2f2;
+  --bg3:         #ffffff;
   --panel:       #ffffff;
-  --border:      #cccccc;
-  --border2:     #aaaaaa;
+  --border:      #c8c8c8;
+  --border2:     #9a9a9a;
   --text:        #000000;
-  --text-dim:    #555555;
+  --text-dim:    #444444;
+  --text-dim-2:  #333333;
   --text-bright: #000000;
-  --amber:       #666666;
-  --cyan:        #333333;
-  --green:       #000000;
-  --red:         #000000;
-  --amber-dim:   #999999;
-  --amber-glow:  #444444;
+  --accent:      #0050a0;
+  --accent-fill: #0050a0;
+  --amber:       #8a4300;
+  --amber-glow:  #8a4300;
+  --cyan:        #005a73;
+  --green:       #14632a;
+  --red:         #a3101f;
+  --grad-a:      #000000;
+  --grad-b:      #000000;
+  --nav-bg:      rgba(255,255,255,0.92);
+  --shadow-sm:   none;
+  --shadow-md:   none;
+  --shadow-lg:   0 6px 20px rgba(0,0,0,0.15);
 }
-
-/* UX Suggestion: A modal container allows better interaction with dense scientific plots. */
-/* ── PLOT MODAL ───────────────────────────────────────── */
-.plot-modal-overlay {
-  display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-  z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(4px);
-}
-.plot-modal-overlay.visible { display: flex; }
-.plot-modal-content {
-  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
-  width: 90vw; height: 90vh; padding: 20px; position: relative; display: flex; flex-direction: column;
-}
-.plot-modal-close {
-  position: absolute; top: 12px; right: 20px; cursor: pointer;
-  font-size: 1.5rem; color: var(--text-dim); line-height: 1; z-index: 2001;
-}
-.plot-modal-close:hover { color: var(--red); }
-.plot-modal-body { flex: 1; width: 100%; height: 100%; position: relative; }
-
-/* ── THEME FIXES ──────────────────────────────────────── */
-body.theme-light::before, body.theme-classic::before { display: none; }
-body.theme-light, body.theme-classic { background-image: none; }
-body.theme-light .logo, body.theme-light .logo span, body.theme-classic .logo, body.theme-classic .logo span { text-shadow: none; }
-body.theme-light .obs-card, body.theme-classic .obs-card { animation: none; }
-body.theme-light .computing-overlay { background: rgba(244,247,249,0.75); }
-.plot-card { box-shadow: 0 1px 0 rgba(255,255,255,0.02), 0 8px 24px rgba(0,0,0,0.18); }
-body.theme-light .plot-card, body.theme-classic .plot-card { box-shadow: 0 1px 3px rgba(20,40,60,0.08); }
-.plot-controls { align-items: center; flex-wrap: wrap; justify-content: flex-end; }
-
-/* ── CHIPS (n_s–r dataset toggles) ───────────────────── */
-.chip {
-  display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none;
-  padding: 2px 9px; border-radius: 999px; font-size: 0.68rem; letter-spacing: 0.04em;
-  border: 1px solid var(--border2); color: var(--text-dim); background: transparent; transition: 0.15s;
-}
-.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; opacity: 0.35; }
-.chip.on { color: var(--text-bright); border-color: var(--amber-dim); background: rgba(232,160,32,0.10); }
-.chip.on i { opacity: 1; }
-.chip:hover { border-color: var(--amber); }
-
-/* ── EXTRA UI ─────────────────────────────────────────── */
-.btn-icon {
-  background: transparent; border: 1px solid var(--border); color: var(--text-dim);
-  border-radius: 4px; padding: 2px 6px; cursor: pointer; font-size: 0.8rem;
-  transition: 0.2s;
-}
-.btn-icon:hover { color: var(--amber); border-color: var(--amber); }
-.plot-header { display: flex; align-items: center; justify-content: space-between; }
-.plot-controls { display: flex; gap: 6px; }
-
-.manual-input {
-  width: 60px; background: transparent; border: 1px solid var(--border2);
-  color: var(--cyan); font-family: var(--mono); font-size: 0.75rem; text-align: right;
-  border-radius: 3px; outline: none; padding: 2px 4px; transition: 0.2s;
-}
-.manual-input:focus { border-color: var(--amber); box-shadow: 0 0 3px rgba(232,160,32,0.3); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-html { font-size: 13px; }
-
+html { overflow-x: clip; font-size: 15px; scroll-behavior: smooth; scroll-padding-top: 64px; -webkit-text-size-adjust: 100%; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: var(--mono);
-  min-height: 100vh;
-  overflow-x: hidden;
-  background-image:
-    linear-gradient(rgba(32,192,208,0.015) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(32,192,208,0.015) 1px, transparent 1px);
-  background-size: 40px 40px;
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.47;
+  letter-spacing: -0.01em;
+  min-height: 100dvh;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.4s var(--ease-out), color 0.4s var(--ease-out);
 }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.skip-link { position: absolute; left: 12px; top: -48px; z-index: 3000; background: var(--accent-fill); color: #fff;
+  padding: 8px 14px; border-radius: 999px; font-weight: 600; transition: top 0.2s var(--ease-out); }
+.skip-link:focus { top: 10px; text-decoration: none; }
 
-/* ── SCANLINE overlay ─────────────────────────────────── */
-body::before {
-  content: '';
-  position: fixed; inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0,0,0,0.06) 2px,
-    rgba(0,0,0,0.06) 4px
-  );
-  pointer-events: none;
-  z-index: 9999;
-}
-
-/* ── HEADER ───────────────────────────────────────────── */
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 28px;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
+/* ── NAV (frosted) ────────────────────────────────────── */
+.topnav {
   position: sticky; top: 0; z-index: 100;
-  backdrop-filter: blur(8px);
+  height: 52px;
+  background: var(--nav-bg);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--border);
 }
-
-.header-left {
-  display: flex; align-items: baseline; gap: 16px;
+.topnav-inner {
+  max-width: 1480px; height: 100%; margin: 0 auto; padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
 }
-
-.logo {
-  font-family: var(--display);
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--amber);
-  text-shadow: 0 0 20px rgba(232,160,32,0.4);
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; font-size: 1.02rem; letter-spacing: -0.02em; }
+.brand:hover { text-decoration: none; }
+.brand svg { width: 22px; height: 22px; }
+.nav-links { display: flex; gap: 4px; list-style: none; }
+.nav-links a {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  color: var(--text-dim); font-size: 0.86rem; letter-spacing: -0.01em;
+  transition: color 0.25s var(--ease-out), background-color 0.25s var(--ease-out);
 }
-
-.logo span {
-  color: var(--cyan);
-  text-shadow: 0 0 20px rgba(32,192,208,0.4);
+.nav-links a:hover { color: var(--text); background: var(--bg2); text-decoration: none; }
+.nav-links a[aria-current="true"] { color: var(--text); background: var(--bg2); }
+.nav-right { display: flex; align-items: center; gap: 10px; }
+.theme-select {
+  width: auto !important; min-height: 32px; padding: 4px 30px 4px 12px !important; font-size: 0.82rem !important;
+  border-radius: 999px !important; border: 1px solid var(--border2) !important; background-color: var(--bg3) !important;
+  color: var(--text) !important; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%) !important;
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52% !important; background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important;
 }
+.status-pill { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 0 12px; border-radius: 999px;
+  background: var(--bg2); font-size: 0.78rem; font-weight: 500; color: var(--text-dim-2); }
+.status-led { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.status-text { color: var(--text); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 
-.subtitle {
-  font-size: 0.72rem;
-  color: var(--text-dim);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+/* ── HERO ─────────────────────────────────────────────── */
+.hero {
+  position: relative; text-align: center; overflow: hidden;
+  padding: 88px 24px 72px;
 }
-
-.header-right {
-  display: flex; gap: 8px; align-items: center;
+.hero::before {
+  content: ""; position: absolute; inset: -20% -10% auto -10%; height: 120%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(42% 50% at 30% 30%, rgba(0,113,227,0.12), transparent 70%),
+    radial-gradient(38% 46% at 72% 36%, rgba(137,68,171,0.11), transparent 70%);
 }
-
-.status-led {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 8px var(--green);
-  animation: blink 2.4s ease-in-out infinite;
+body.theme-dark .hero::before {
+  background:
+    radial-gradient(42% 50% at 30% 30%, rgba(41,151,255,0.20), transparent 70%),
+    radial-gradient(38% 46% at 72% 36%, rgba(191,90,242,0.18), transparent 70%);
 }
-
-@keyframes blink {
-  0%,100% { opacity: 1; }
-  50%      { opacity: 0.3; }
+body.theme-classic .hero::before { display: none; }
+.eyebrow { font-size: 0.86rem; font-weight: 600; color: var(--text-dim); letter-spacing: 0; margin-bottom: 14px; }
+.hero h1 {
+  font-family: var(--display); font-weight: 700;
+  font-size: clamp(2.6rem, 6.2vw, 5rem); line-height: 1.04; letter-spacing: -0.035em; color: var(--text);
 }
-
-.status-text { font-size: 0.72rem; color: var(--green); letter-spacing: 0.08em; }
+.grad {
+  background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.lede { max-width: 680px; margin: 22px auto 0; font-size: clamp(1.05rem, 1.6vw, 1.3rem); line-height: 1.45; color: var(--text-dim); letter-spacing: -0.015em; }
+.hero-cta { margin-top: 32px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.btn-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 22px;
+  border-radius: 999px; font: 500 1rem/1 var(--sans); letter-spacing: -0.01em; cursor: pointer; border: none;
+  transition: background-color 0.25s var(--ease-out), color 0.25s var(--ease-out), transform 0.15s var(--ease-out);
+}
+.btn-pill:hover { text-decoration: none; }
+.btn-pill:active { transform: scale(0.97); }
+.btn-pill.primary { background: var(--accent-fill); color: #fff; }
+.btn-pill.primary:hover { background: #0077ed; }
+.btn-pill.ghost { background: transparent; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.btn-pill.ghost:hover { background: var(--accent-soft); }
+.hero-stats {
+  margin: 56px auto 0; max-width: 980px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;
+}
+.hero-stat { background: var(--panel); border-radius: var(--radius-md); padding: 18px 16px; text-align: left; box-shadow: var(--shadow-sm); border: 1px solid var(--border); }
+.hero-stat b { display: block; overflow-wrap: anywhere; font-family: var(--display); font-size: clamp(1.15rem, 4.2vw, 1.55rem); font-weight: 700; letter-spacing: -0.03em; color: var(--text); }
+.hero-stat span { font-size: 0.84rem; color: var(--text-dim); }
 
 /* ── LAYOUT ───────────────────────────────────────────── */
 .app-grid {
-  display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 0;
-  min-height: calc(100vh - 53px);
+  max-width: 1480px; margin: 0 auto; padding: 0 24px 64px;
+  display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 28px; align-items: start;
 }
 
-/* ── SIDEBAR ──────────────────────────────────────────── */
+/* ── SIDEBAR (grouped, iOS settings style) ───────────── */
 .sidebar {
-  background: var(--panel);
-  border-right: 1px solid var(--border);
-  padding: 0;
-  overflow-y: auto;
-  height: calc(100vh - 53px);
-  position: sticky; top: 53px;
+  position: sticky; top: 68px; max-height: calc(100dvh - 84px); overflow-y: auto;
+  padding: 4px 4px 24px; scrollbar-width: thin;
 }
-
-.sidebar::-webkit-scrollbar { width: 4px; }
-.sidebar::-webkit-scrollbar-track { background: var(--bg2); }
-.sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
-
+.sidebar::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
 .section-header {
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border);
-  border-top: 1px solid var(--border);
-  font-family: var(--display);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--cyan);
-  background: rgba(32,192,208,0.04);
-  display: flex; align-items: center; gap: 8px;
+  padding: 18px 14px 7px; font-size: 0.78rem; font-weight: 600; color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: 0.04em; display: flex; align-items: center; gap: 6px;
 }
+.section-header .icon { display: none; }
+.section-body {
+  background: var(--panel); border-radius: var(--radius-md); padding: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+}
+.divider { display: none; }
 
-.section-header .icon { color: var(--amber); }
-
-.section-body { padding: 14px 16px; }
-
-/* ── PRESET SELECT ────────────────────────────────────── */
 .field-label {
-  font-size: 0.68rem;
-  color: var(--text-dim);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin-bottom: 6px;
+  font-size: 0.82rem; font-weight: 500; color: var(--text-dim); margin-bottom: 8px;
   display: flex; align-items: center; justify-content: space-between;
 }
-
 select, input[type="text"] {
-  width: 100%;
-  background: var(--bg3);
-  border: 1px solid var(--border2);
-  color: var(--text-bright);
-  font-family: var(--mono);
-  font-size: 0.82rem;
-  padding: 8px 10px;
-  border-radius: 4px;
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-  appearance: none;
-  cursor: pointer;
+  width: 100%; min-height: 40px;
+  background: var(--bg2); border: 1px solid transparent; color: var(--text);
+  font-family: var(--sans); font-size: 0.95rem; padding: 8px 12px; border-radius: var(--radius-sm);
+  outline: none; appearance: none; cursor: pointer;
+  transition: border-color 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
 }
-
-select:focus, input[type="text"]:focus {
-  border-color: var(--amber);
-  box-shadow: 0 0 0 2px rgba(232,160,32,0.15), inset 0 1px 3px rgba(0,0,0,0.3);
+select {
+  padding-right: 34px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 52%, calc(100% - 12px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
 }
-
-select option { background: var(--bg3); color: var(--text-bright); }
-
+input[type="text"] { cursor: text; font-family: var(--mono); font-size: 0.86rem; }
+select:focus, input[type="text"]:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); background-color: var(--bg3); }
+select option { background: var(--bg3); color: var(--text); }
 .custom-expr-wrap { position: relative; }
-
-.custom-expr-wrap input {
-  padding-right: 36px;
-  font-size: 0.88rem;
-}
-
+.custom-expr-wrap input { padding-right: 40px; }
 .expr-clear {
-  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  color: var(--text-dim); cursor: pointer; font-size: 1rem;
-  line-height: 1;
-  transition: color 0.15s;
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%;
+  color: var(--text-dim); cursor: pointer; font-size: 1.05rem; line-height: 1; transition: background-color 0.2s var(--ease-out), color 0.2s;
 }
-.expr-clear:hover { color: var(--amber); }
-
+.expr-clear:hover { color: var(--text); background: var(--border); }
 .latex-display {
-  margin-top: 8px;
-  padding: 8px 10px;
-  background: rgba(232,160,32,0.06);
-  border-left: 2px solid var(--amber-dim);
-  border-radius: 0 4px 4px 0;
-  font-size: 0.78rem;
-  color: var(--amber-glow);
-  min-height: 30px;
-  word-break: break-all;
-  transition: all 0.2s;
+  margin-top: 10px; padding: 10px 12px; background: var(--accent-soft); border-radius: var(--radius-sm);
+  font-family: var(--mono); font-size: 0.8rem; color: var(--text); min-height: 34px; word-break: break-word;
 }
 
 /* ── SLIDERS ──────────────────────────────────────────── */
-.slider-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.slider-label {
-  font-size: 0.78rem;
-  color: var(--amber-glow);
-  min-width: 52px;
-  font-style: italic;
-}
-
-.slider-value {
-  min-width: 68px;
-  text-align: right;
-  font-size: 0.75rem;
-  color: var(--cyan);
-  font-family: var(--mono);
-}
-
+.slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-height: 32px; }
+.slider-row:last-child { margin-bottom: 0; }
+.slider-label { font-size: 0.9rem; color: var(--text); min-width: 54px; font-style: italic; font-family: "Times New Roman", "New York", Georgia, serif; }
+.slider-value { min-width: 68px; text-align: right; font-size: 0.82rem; color: var(--text); font-family: var(--mono); }
 input[type="range"] {
-  flex: 1;
-  -webkit-appearance: none;
-  appearance: none;
-  height: 3px;
-  background: linear-gradient(90deg, var(--amber) var(--pct, 50%), var(--border2) var(--pct, 50%));
-  border-radius: 2px;
-  outline: none;
-  cursor: pointer;
+  flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; outline: none; cursor: pointer;
+  background: linear-gradient(90deg, var(--accent-fill) var(--pct, 50%), var(--bg2) var(--pct, 50%));
 }
-
 input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px; height: 12px;
-  border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 6px rgba(232,160,32,0.5);
-  transition: transform 0.15s;
+  -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.2);
+  transition: transform 0.2s var(--ease-out);
 }
-
-input[type="range"]::-webkit-slider-thumb:active {
-  transform: scale(1.4);
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border: none; border-radius: 50%; background: #fff; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.12), 0 2px 6px rgba(0,0,0,0.2); }
+input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+.manual-input {
+  width: 88px; min-height: 30px; background: var(--bg2); border: 1px solid transparent; border-radius: 8px;
+  color: var(--text); font-family: var(--mono); font-size: 0.78rem; text-align: right; outline: none; padding: 3px 7px;
+  font-variant-numeric: tabular-nums; transition: border-color 0.2s, box-shadow 0.2s;
 }
+.manual-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* ── BUTTONS ──────────────────────────────────────────── */
 .btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 14px;
-  border: 1px solid var(--border2);
-  background: var(--bg3);
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.18s;
-  text-transform: uppercase;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px;
+  border: none; background: var(--bg2); color: var(--text); font: 500 0.88rem/1 var(--sans); letter-spacing: -0.01em;
+  border-radius: 999px; cursor: pointer; transition: background-color 0.2s var(--ease-out), transform 0.15s var(--ease-out);
 }
-
-.btn:hover { border-color: var(--amber); color: var(--amber); background: rgba(232,160,32,0.07); }
+.btn:hover { background: var(--border2); }
 .btn:active { transform: scale(0.97); }
-
-.btn-primary {
-  background: rgba(232,160,32,0.12);
-  border-color: var(--amber-dim);
-  color: var(--amber-glow);
+.btn-primary { background: var(--accent-fill); color: #fff; }
+.btn-primary:hover { background: #0077ed; }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-icon {
+  width: 32px; height: 32px; display: inline-grid; place-items: center; background: var(--bg2); border: none; border-radius: 50%;
+  color: var(--text-dim-2); cursor: pointer; font-size: 0.85rem; transition: background-color 0.2s var(--ease-out), color 0.2s;
 }
-.btn-primary:hover { background: rgba(232,160,32,0.22); border-color: var(--amber); }
+.btn-icon:hover { color: var(--text); background: var(--border2); }
+#downloadMenu { border-radius: 12px !important; padding: 6px !important; box-shadow: var(--shadow-lg) !important; min-width: 160px !important; }
+#downloadMenu > div { border-radius: 8px; border-bottom: none !important; font-size: 0.86rem !important; padding: 9px 12px !important; }
+#downloadMenu > div:hover { background: var(--accent-soft); }
 
-.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
-
-/* ── OBSERVABLES PANEL ────────────────────────────────── */
-.obs-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 4px;
-}
-
+/* ── OBSERVABLE CARDS ─────────────────────────────────── */
+.obs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .obs-card {
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 10px;
-  position: relative;
-  overflow: hidden;
-  transition: border-color 0.3s;
+  background: var(--bg2); border-radius: 12px; padding: 12px; position: relative; overflow: hidden;
+  transition: background-color 0.3s var(--ease-out);
 }
-
-.obs-card::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--amber), transparent);
-  opacity: 0.4;
-}
-
-.obs-card.ok  { border-color: var(--green-dim); }
-.obs-card.ok::before  { background: linear-gradient(90deg, transparent, var(--green), transparent); }
-.obs-card.bad { border-color: var(--red-dim); }
-.obs-card.bad::before { background: linear-gradient(90deg, transparent, var(--red), transparent); }
-
-.obs-label {
-  font-size: 0.65rem;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-bottom: 4px;
-}
-
-.obs-value {
-  font-family: var(--display);
-  font-size: 1.4rem;
-  font-weight: 600;
-  color: var(--text-bright);
-  line-height: 1;
-}
-
+.obs-card.ok  { background: var(--green-dim); background: color-mix(in srgb, var(--green) 11%, var(--panel)); }
+.obs-card.bad { background: color-mix(in srgb, var(--red) 10%, var(--panel)); }
+.obs-label { font-size: 0.74rem; font-weight: 600; color: var(--text-dim-2); margin-bottom: 5px; letter-spacing: 0; }
+.obs-value { font-family: var(--display); font-size: 1.4rem; font-weight: 600; letter-spacing: -0.03em; color: var(--text); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .obs-card.ok  .obs-value { color: var(--green); }
 .obs-card.bad .obs-value { color: var(--red); }
-
-.obs-sub {
-  font-size: 0.62rem;
-  color: var(--text-dim);
-  margin-top: 3px;
-}
+.obs-card.ok  .obs-label::after { content: " ✓"; color: var(--green); }
+.obs-card.bad .obs-label::after { content: " ✕"; color: var(--red); }
+.obs-sub { font-size: 0.72rem; color: var(--text-dim-2); margin-top: 4px; }
 
 /* ── TOOLTIP ──────────────────────────────────────────── */
 .tip {
-  position: relative;
-  display: inline-block;
-  cursor: help;
-  color: var(--cyan);
-  font-size: 0.7rem;
+  position: relative; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
+  background: var(--bg2); color: var(--text-dim-2); font-size: 0.66rem; font-weight: 700; cursor: help; vertical-align: middle;
 }
 .tip::after {
-  content: attr(data-tip);
-  position: absolute;
-  left: 50%; bottom: calc(100% + 8px);
-  transform: translateX(-50%);
-  background: var(--panel);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.25);
-  border: 1px solid var(--cyan-dim);
-  color: var(--text);
-  font-size: 0.72rem;
-  padding: 7px 10px;
-  border-radius: 5px;
-  white-space: pre-wrap;
-  width: 220px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s;
-  z-index: 999;
-  line-height: 1.5;
+  content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translate(-50%, 4px);
+  background: var(--panel); color: var(--text); box-shadow: var(--shadow-lg); border: 1px solid var(--border);
+  font-family: var(--sans); font-size: 0.78rem; font-weight: 400; letter-spacing: 0; text-transform: none;
+  padding: 9px 12px; border-radius: 12px; white-space: pre-wrap; width: 240px; line-height: 1.45;
+  pointer-events: none; opacity: 0; z-index: 999; transition: opacity 0.2s var(--ease-out), transform 0.2s var(--ease-out);
 }
-.tip:hover::after { opacity: 1; }
+.tip:hover::after, .tip:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 
-/* ── MAIN CONTENT ─────────────────────────────────────── */
-.main-content { overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-
-/* ── EQUATION BAR ─────────────────────────────────────── */
+/* ── MAIN ─────────────────────────────────────────────── */
+.main-content { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .equation-bar {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px 20px;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
+  background: var(--panel); border-radius: var(--radius-lg); padding: 20px 24px; border: 1px solid var(--border); box-shadow: var(--shadow-md);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px 22px;
 }
-
 .eq-item { display: flex; flex-direction: column; justify-content: flex-end; }
-.eq-title {
-  font-size: 0.62rem;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  margin-bottom: 4px;
-}
-.eq-expr {
-  font-size: 0.88rem;
-  color: var(--amber-glow);
-  font-family: var(--mono);
-}
+.eq-title { font-size: 0.76rem; font-weight: 600; color: var(--text-dim); margin-bottom: 5px; }
+.eq-expr { font-family: var(--mono); font-size: 0.9rem; color: var(--text); }
 
-/* ── PLOT GRID ────────────────────────────────────────── */
-.plot-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
+.plot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.section-title { grid-column: 1 / -1; padding: 28px 4px 2px; }
+.section-title .eyebrow { margin-bottom: 4px; }
+.section-title h2 { font-family: var(--display); font-size: clamp(1.7rem, 2.6vw, 2.3rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; color: var(--text); }
+.section-title p.sub { color: var(--text-dim); max-width: 760px; margin-top: 6px; font-size: 1rem; }
 
 .plot-card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-  transition: border-color 0.25s;
+  background: var(--panel); border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border);
+  box-shadow: var(--shadow-md); transition: box-shadow 0.35s var(--ease-out), border-color 0.35s var(--ease-out);
 }
-
-.plot-card:hover { border-color: var(--border2); }
-
+.plot-card:hover { box-shadow: var(--shadow-lg); border-color: var(--border2); }
 .plot-card.full-width { grid-column: 1 / -1; }
+.plot-header { padding: 18px 22px 8px; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.plot-title { font-family: var(--display); font-size: 1.05rem; font-weight: 600; letter-spacing: -0.02em; color: var(--text); text-transform: none; }
+.plot-desc { font-size: 0.82rem; color: var(--text-dim); margin-top: 2px; }
+.plot-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.plot-body { padding: 4px 10px 10px; position: relative; }
 
-.plot-header {
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: space-between;
+.ms-empty {
+  grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  background: var(--panel); border-radius: var(--radius-lg); padding: 26px 28px; border: 1px solid var(--border); box-shadow: var(--shadow-md);
 }
+.ms-empty h3 { font-family: var(--display); font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
+.ms-empty p { color: var(--text-dim); font-size: 0.95rem; max-width: 640px; margin-top: 4px; }
 
-.plot-title {
-  font-family: var(--display);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--text-bright);
+/* chips */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; cursor: pointer; user-select: none;
+  border-radius: 999px; font-size: 0.8rem; font-weight: 500; color: var(--text-dim-2); background: var(--bg2); border: 1px solid transparent;
+  transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out), border-color 0.2s;
 }
+.chip i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; opacity: 0.35; }
+.chip.on { color: var(--text); background: var(--panel); border-color: var(--border2); }
+.chip.on i { opacity: 1; }
+.chip:hover { color: var(--text); }
 
-.plot-desc {
-  font-size: 0.65rem;
-  color: var(--text-dim);
-}
+/* ── PRIMER ───────────────────────────────────────────── */
+.info-panel { background: var(--panel); border-radius: var(--radius-lg); padding: 32px 32px 34px; border: 1px solid var(--border); box-shadow: var(--shadow-md); }
+.info-panel h2 { font-family: var(--display); font-size: clamp(1.7rem, 2.6vw, 2.3rem); font-weight: 700; letter-spacing: -0.03em; color: var(--text); margin-bottom: 20px; }
+.info-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px 28px; }
+.info-block h3 { font-family: var(--display); font-size: 1.05rem; font-weight: 600; letter-spacing: -0.02em; color: var(--text); margin-bottom: 6px; text-transform: none; }
+.info-block p { font-size: 0.92rem; color: var(--text-dim); line-height: 1.6; }
+.info-block code { background: var(--bg2); color: var(--text); padding: 1px 6px; border-radius: 6px; font-family: var(--mono); font-size: 0.84em; }
 
-.plot-body { padding: 4px; }
-
-/* ── INFO / DESCRIPTION ───────────────────────────────── */
-.info-panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 18px 24px;
-}
-
-.info-panel h2 {
-  font-family: var(--display);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--amber);
-  margin-bottom: 12px;
-}
-
-.info-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.info-block h3 {
-  font-size: 0.72rem;
-  color: var(--cyan);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-bottom: 6px;
-  font-family: var(--display);
-}
-
-.info-block p {
-  font-size: 0.78rem;
-  color: var(--text);
-  line-height: 1.65;
-}
-
-.info-block code {
-  background: rgba(232,160,32,0.1);
-  color: var(--amber-glow);
-  padding: 1px 5px;
-  border-radius: 3px;
-  font-family: var(--mono);
-}
-
-/* ── ERROR ────────────────────────────────────────────── */
-.error-msg {
-  display: none;
-  background: rgba(224,80,64,0.1);
-  border: 1px solid var(--red-dim);
-  color: var(--red);
-  padding: 8px 12px;
-  border-radius: 5px;
-  font-size: 0.78rem;
-  margin-top: 8px;
-}
+/* ── LEGENDS / MISC ───────────────────────────────────── */
+.planck-legend { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 10px 22px 16px; font-size: 0.78rem; color: var(--text-dim); border-top: 1px solid var(--border); }
+.planck-legend span { display: flex; align-items: center; gap: 6px; }
+.planck-legend .dot { width: 10px; height: 10px; border-radius: 3px; }
+.error-msg { display: none; background: color-mix(in srgb, var(--red) 10%, var(--panel)); color: var(--red); padding: 10px 12px; border-radius: 10px; font-size: 0.84rem; margin-top: 10px; }
 .error-msg.visible { display: block; }
-
-/* ── LOADING ──────────────────────────────────────────── */
-.computing-overlay {
-  display: none;
-  position: fixed; inset: 0;
-  background: rgba(8,11,14,0.7);
-  z-index: 500;
-  align-items: center; justify-content: center;
-  flex-direction: column; gap: 12px;
-  font-family: var(--display);
-  color: var(--amber);
-  letter-spacing: 0.15em;
-  font-size: 0.85rem;
+.checkbox-row { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; color: var(--text); cursor: pointer; min-height: 32px; }
+.checkbox-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: var(--accent-fill); }
+.n-selector { display: flex; gap: 2px; padding: 2px; background: var(--bg2); border-radius: 10px; }
+.n-btn {
+  flex: 1; min-height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--text-dim-2);
+  font-size: 0.84rem; font-weight: 500; cursor: pointer; transition: background-color 0.25s var(--ease-out), color 0.25s, box-shadow 0.25s;
 }
+.n-btn.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 0 0 0.5px rgba(0,0,0,0.04); }
+.n-btn:hover:not(.active) { color: var(--text); }
+
+/* ── MODAL ────────────────────────────────────────────── */
+.plot-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.plot-modal-overlay.visible { display: flex; animation: fadeIn 0.25s var(--ease-out); }
+.plot-modal-content { background: var(--panel); border-radius: var(--radius-lg); width: 90vw; height: 88vh; padding: 24px; position: relative;
+  display: flex; flex-direction: column; box-shadow: var(--shadow-lg); animation: popIn 0.35s var(--ease-out); }
+.plot-modal-close { position: absolute; top: 14px; right: 16px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--bg2); cursor: pointer; font-size: 1.2rem; color: var(--text-dim); line-height: 1; z-index: 2001; }
+.plot-modal-close:hover { color: var(--text); }
+.plot-modal-body { flex: 1; width: 100%; height: 100%; position: relative; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+
+/* loading overlay (kept for compatibility) */
+.computing-overlay { display: none; position: fixed; inset: 0; background: color-mix(in srgb, var(--bg) 70%, transparent); z-index: 500;
+  align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: var(--text); }
 .computing-overlay.visible { display: flex; }
-
-.spinner {
-  width: 36px; height: 36px;
-  border: 2px solid var(--border2);
-  border-top-color: var(--amber);
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
+.spinner { width: 32px; height: 32px; border: 3px solid var(--bg2); border-top-color: var(--accent-fill); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── SCAN LINE ANIMATION ──────────────────────────────── */
-.plot-body { position: relative; }
+/* footer */
+.site-footer { max-width: 1480px; margin: 0 auto; padding: 28px 24px 48px; color: var(--text-dim); font-size: 0.8rem; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
-/* ── PLANCK LEGEND ────────────────────────────────────── */
-.planck-legend {
-  display: flex; gap: 14px; align-items: center; flex-wrap: wrap;
-  padding: 6px 16px;
-  font-size: 0.68rem;
-  color: var(--text-dim);
-  border-top: 1px solid var(--border);
-}
-.planck-legend span { display: flex; align-items: center; gap: 5px; }
-.planck-legend .dot {
-  width: 10px; height: 10px; border-radius: 2px;
-}
-
-/* ── TABS ─────────────────────────────────────────────── */
-.tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
-.tab {
-  padding: 7px 14px;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  color: var(--text-dim);
-  transition: color 0.2s, border-color 0.2s;
-}
-.tab.active { color: var(--amber); border-bottom-color: var(--amber); }
-.tab:hover:not(.active) { color: var(--text); }
-
-.tab-panel { display: none; }
-.tab-panel.active { display: block; }
-
-/* ── DIVIDER ──────────────────────────────────────────── */
-.divider { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
-
-/* ── CHECKBOX ─────────────────────────────────────────── */
-.checkbox-row {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 0.75rem; color: var(--text);
-  cursor: pointer; margin-bottom: 6px;
-}
-.checkbox-row input[type="checkbox"] {
-  width: 14px; height: 14px; cursor: pointer;
-  accent-color: var(--amber);
-}
-
-/* ── N selector ───────────────────────────────────────── */
-.n-selector { display: flex; gap: 6px; }
-.n-btn {
-  flex: 1; padding: 6px;
-  border: 1px solid var(--border2);
-  background: var(--bg3);
-  color: var(--text-dim);
-  font-family: var(--mono);
-  font-size: 0.78rem;
-  border-radius: 4px;
-  cursor: pointer;
-  text-align: center;
-  transition: all 0.18s;
-}
-.n-btn.active { border-color: var(--amber); color: var(--amber); background: rgba(232,160,32,0.1); }
-.n-btn:hover:not(.active) { border-color: var(--border2); color: var(--text); }
+/* ── REVEAL (no-Motion fallback) ──────────────────────── */
+.reveal { opacity: 0; transform: translateY(18px); filter: blur(6px);
+  transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out), filter 0.7s var(--ease-out); }
+.reveal.in { opacity: 1; transform: none; filter: none; }
 
 /* ── RESPONSIVE ───────────────────────────────────────── */
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .app-grid { grid-template-columns: 1fr; }
-  .sidebar { height: auto; position: relative; top: 0; }
+  .sidebar { position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 18px; }
+  .nav-links { display: none; }
+}
+@media (max-width: 760px) {
   .plot-grid { grid-template-columns: 1fr; }
   .plot-card.full-width { grid-column: 1; }
+  .hero { padding: 56px 18px 48px; }
+  .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hero-stat { padding: 14px 12px; }
+  .app-grid { padding: 0 14px 48px; }
+  .plot-header { flex-direction: column; }
+  .status-pill { display: none; }
 }
-
-/* ── GLOW PULSE ───────────────────────────────────────── */
-@keyframes glowPulse {
-  0%,100% { box-shadow: 0 0 4px rgba(232,160,32,0.2); }
-  50%      { box-shadow: 0 0 12px rgba(232,160,32,0.5); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .reveal { opacity: 1; transform: none; filter: none; }
 }
-
-.obs-card { animation: glowPulse 3s ease-in-out infinite; }
 
 </style>
 </head>
@@ -727,36 +481,60 @@ input[type="range"]::-webkit-slider-thumb:active {
   </div>
 </div>
 
-<!-- ── HEADER ──────────────────────────────────────────────── -->
-<header>
-  <div class="header-left">
-    <div class="logo">INFLATION<span>LAB</span></div>
-    <div class="subtitle">Slow-Roll Cosmology Console · M<sub>pl</sub>=1</div>
+<a class="skip-link" href="#workspace">Skip to workspace</a>
+<nav class="topnav" aria-label="Main">
+  <div class="topnav-inner">
+    <a class="brand" href="#top" aria-label="Inflation Explorer, back to top">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0071e3"/><stop offset="1" stop-color="#8944ab"/></linearGradient></defs>
+        <circle cx="12" cy="12" r="10.5" fill="none" stroke="url(#bg1)" stroke-width="2"/><path d="M4 15.5c3.2-1.3 5.2-6.8 8-6.8s4.8 5.5 8 6.8" fill="none" stroke="url(#bg1)" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="8.7" r="1.9" fill="url(#bg1)"/></svg>
+      Inflation Explorer
+    </a>
+    <ul class="nav-links">
+      <li><a href="#workspace">Workspace</a></li>
+      <li><a href="#sec-slowroll">Slow roll</a></li>
+      <li><a href="#sec-data">Data</a></li>
+      <li><a href="#sec-ms">Exact spectrum &amp; PBHs</a></li>
+      <li><a href="#primer">Primer</a></li>
+    </ul>
+    <div class="nav-right">
+      <label for="themeSelect" class="visually-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Theme</label>
+      <select id="themeSelect" class="theme-select" onchange="changeTheme()">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="classic">Print</option>
+      </select>
+      <div class="status-pill" role="status" aria-live="polite"><span class="status-led"></span><span class="status-text" id="statusText">READY</span></div>
+    </div>
   </div>
-  <div class="header-right">
-    <!-- Theme Switcher -->
-    <select id="themeSelect" onchange="changeTheme()" style="width: auto; padding: 4px 8px; font-size: 0.7rem; margin-right: 16px; background: var(--bg3); border: 1px solid var(--border); color: var(--text); border-radius: 4px; cursor: pointer;">
-      <option value="dark">Dark Theme</option>
-      <option value="light">Light Theme</option>
-      <option value="classic">Classic Theme</option>
-    </select>
-    
-    <div class="status-led"></div>
-    <div class="status-text" id="statusText">READY</div>
+</nav>
+
+<header class="hero" id="top">
+  <p class="eyebrow" data-hero>Slow roll · Mukhanov–Sasaki · Primordial black holes · Induced gravitational waves</p>
+  <h1 data-hero>Inflation.<br/><span class="grad">Computed exactly.</span></h1>
+  <p class="lede" data-hero>Choose a potential and every observable updates live, from n<sub>s</sub> and r against Planck 2018 to the exact quantum power spectrum, the black holes it seeds and the gravitational-wave background they leave behind.</p>
+  <div class="hero-cta" data-hero>
+    <a class="btn-pill primary" href="#workspace">Start exploring</a>
+    <button class="btn-pill ghost" type="button" onclick="heroRunMS()">Run the exact solver ›</button>
+  </div>
+  <div class="hero-stats" data-hero>
+    <div class="hero-stat"><b>11</b><span>inflaton potentials, or type your own</span></div>
+    <div class="hero-stat"><b>≈0.1%</b><span>agreement with an independent Python solver</span></div>
+    <div class="hero-stat"><b>Planck + BK18</b><span>68% / 95% contours and r &lt; 0.036</span></div>
+    <div class="hero-stat"><b>PBH · GW</b><span>f<sub>PBH</sub> and Ω<sub>GW</sub> against current limits</span></div>
   </div>
 </header>
 
-<div class="app-grid">
+<div class="app-grid" id="workspace">
 
   <!-- ── SIDEBAR ─────────────────────────────────────────── -->
-  <aside class="sidebar">
+  <aside class="sidebar" aria-label="Model controls">
 
     <!-- MODEL SELECTION -->
-    <div class="section-header"><span class="icon">◈</span> MODEL SELECTION</div>
+    <div class="section-header"><span class="icon" aria-hidden="true">◈</span> Model</div>
     <div class="section-body">
       <div class="field-label">
         Potential Preset
-        <span class="tip" data-tip="Choose a standard inflationary model or define your own V(φ) below.">?</span>
+        <span class="tip" tabindex="0" data-tip="Choose a standard inflationary model or define your own V(φ) below.">?</span>
       </div>
       <select id="presetSelect">
         <option value="custom">— Custom Expression —</option>
@@ -776,7 +554,7 @@ input[type="range"]::-webkit-slider-thumb:active {
       <div style="margin-top:12px">
         <div class="field-label">
           Custom V(φ)
-          <span class="tip" data-tip="Enter any function of phi.\nUse: **, sqrt(), exp(), log(), sin(), cos(), abs()\nExample: (1 - exp(-phi))**2">?</span>
+          <span class="tip" tabindex="0" data-tip="Enter any function of phi.\nUse: **, sqrt(), exp(), log(), sin(), cos(), abs()\nExample: (1 - exp(-phi))**2">?</span>
         </div>
         <div class="custom-expr-wrap">
           <input type="text" id="customExpr" placeholder="e.g.  phi**4  or  (1-exp(-phi))**2"/>
@@ -790,7 +568,7 @@ input[type="range"]::-webkit-slider-thumb:active {
     <hr class="divider"/>
 
     <!-- PARAMETERS -->
-    <div class="section-header"><span class="icon">◐</span> PARAMETERS</div>
+    <div class="section-header"><span class="icon" aria-hidden="true">◐</span> Parameters</div>
     <div class="section-body" id="paramPanel">
       <!-- dynamically injected sliders -->
     </div>
@@ -798,7 +576,7 @@ input[type="range"]::-webkit-slider-thumb:active {
     <hr class="divider"/>
 
     <!-- DOMAIN & PIVOT -->
-    <div class="section-header"><span class="icon">◉</span> COMPUTATION DOMAIN</div>
+    <div class="section-header"><span class="icon" aria-hidden="true">◉</span> Domain &amp; pivot</div>
     <div class="section-body">
       <div class="field-label">φ range</div>
       <div class="slider-row">
@@ -814,7 +592,7 @@ input[type="range"]::-webkit-slider-thumb:active {
 
       <div class="field-label" style="margin-top:10px">
         Pivot e-folds N★
-        <span class="tip" data-tip="Number of e-folds before end of inflation at which CMB observables are evaluated. Typically 50–60.">?</span>
+        <span class="tip" tabindex="0" data-tip="Number of e-folds before end of inflation at which CMB observables are evaluated. Typically 50–60.">?</span>
       </div>
       <div class="n-selector">
         <div class="n-btn" id="nBtn50" onclick="setNstar(50)">N=50</div>
@@ -837,26 +615,26 @@ input[type="range"]::-webkit-slider-thumb:active {
     <hr class="divider"/>
 
     <!-- OBSERVABLES -->
-    <div class="section-header"><span class="icon">◆</span> OBSERVABLES <span class="tip" style="margin-left:4px" data-tip="Evaluated at the pivot scale φ★ corresponding to N★ e-folds before inflation ends.">?</span></div>
+    <div class="section-header"><span class="icon" aria-hidden="true">◆</span> Observables · slow roll <span class="tip" tabindex="0" style="margin-left:4px" data-tip="Evaluated at the pivot scale φ★ corresponding to N★ e-folds before inflation ends.">?</span></div>
     <div class="section-body">
       <div class="obs-grid">
         <div class="obs-card" id="obs_ns">
-          <div class="obs-label">nₛ <span class="tip" data-tip="Scalar spectral index.\nPlanck 2018: 0.960–0.975\nn_s = 1 − 6ε★ + 2η★">?</span></div>
+          <div class="obs-label">nₛ <span class="tip" tabindex="0" data-tip="Scalar spectral index.\nPlanck 2018: 0.960–0.975\nn_s = 1 − 6ε★ + 2η★">?</span></div>
           <div class="obs-value" id="val_ns">—</div>
           <div class="obs-sub">Planck: 0.960–0.975</div>
         </div>
         <div class="obs-card" id="obs_r">
-          <div class="obs-label">r <span class="tip" data-tip="Tensor-to-scalar ratio.\nBICEP/Keck 2018: r < 0.036 (95 %)\nr = 16ε★">?</span></div>
+          <div class="obs-label">r <span class="tip" tabindex="0" data-tip="Tensor-to-scalar ratio.\nBICEP/Keck 2018: r < 0.036 (95 %)\nr = 16ε★">?</span></div>
           <div class="obs-value" id="val_r">—</div>
           <div class="obs-sub">BK18: r &lt; 0.036 (95 %)</div>
         </div>
         <div class="obs-card" id="obs_eps">
-          <div class="obs-label">ε★ <span class="tip" data-tip="First slow-roll parameter at pivot.\nε = ½(V'/V)²\nSlowroll requires ε≪1">?</span></div>
+          <div class="obs-label">ε★ <span class="tip" tabindex="0" data-tip="First slow-roll parameter at pivot.\nε = ½(V'/V)²\nSlowroll requires ε≪1">?</span></div>
           <div class="obs-value" id="val_eps">—</div>
           <div class="obs-sub">Slow-roll: ε ≪ 1</div>
         </div>
         <div class="obs-card" id="obs_eta">
-          <div class="obs-label">η★ <span class="tip" data-tip="Second slow-roll parameter.\nη = V''/V\nSlowroll requires |η|≪1">?</span></div>
+          <div class="obs-label">η★ <span class="tip" tabindex="0" data-tip="Second slow-roll parameter.\nη = V''/V\nSlowroll requires |η|≪1">?</span></div>
           <div class="obs-value" id="val_eta">—</div>
           <div class="obs-sub">Slow-roll: |η| ≪ 1</div>
         </div>
@@ -874,8 +652,8 @@ input[type="range"]::-webkit-slider-thumb:active {
     <hr class="divider"/>
 
     <!-- MUKHANOV-SASAKI SOLVER -->
-    <div class="section-header"><span class="icon">◎</span> MUKHANOV–SASAKI SOLVER
-      <span class="tip" style="margin-left:4px" data-tip="Solves the exact MS equation numerically for the scalar mode function uk(τ). Gives the quantum-corrected power spectrum beyond slow-roll.">?</span>
+    <div class="section-header"><span class="icon" aria-hidden="true">◎</span> Exact solver (Mukhanov–Sasaki)
+      <span class="tip" tabindex="0" style="margin-left:4px" data-tip="Solves the exact MS equation numerically for the scalar mode function uk(τ). Gives the quantum-corrected power spectrum beyond slow-roll.">?</span>
     </div>
     <div class="section-body">
       <label class="checkbox-row">
@@ -885,7 +663,7 @@ input[type="range"]::-webkit-slider-thumb:active {
       <div id="msPanel" style="display:none">
         <div class="field-label" style="margin-top:8px">
           k modes (log-spaced)
-          <span class="tip" data-tip="Number of k-modes sampled between k_min and k_max. More modes → smoother spectrum, slower computation.">?</span>
+          <span class="tip" tabindex="0" data-tip="Number of k-modes sampled between k_min and k_max. More modes → smoother spectrum, slower computation.">?</span>
         </div>
         <div class="slider-row">
           <span class="slider-label" style="font-style:normal;font-size:0.72rem">N_k</span>
@@ -896,7 +674,7 @@ input[type="range"]::-webkit-slider-thumb:active {
         </div>
         <div class="field-label" style="margin-top:6px">
           Sub-horizon start x₀ = k/(aH)
-          <span class="tip" data-tip="Initial condition set when mode is x₀ times inside horizon. Larger → more accurate, slower.">?</span>
+          <span class="tip" tabindex="0" data-tip="Initial condition set when mode is x₀ times inside horizon. Larger → more accurate, slower.">?</span>
         </div>
         <div class="slider-row">
           <span class="slider-label" style="font-style:normal;font-size:0.72rem">x₀</span>
@@ -907,7 +685,7 @@ input[type="range"]::-webkit-slider-thumb:active {
         </div>
         <div class="field-label" style="margin-top:6px">
           k range: log₁₀(k/k★)<sub>max</sub>
-          <span class="tip" data-tip="Modes from k★/100 up to this value. For PBH models use ~20 (scales that exit a few e-folds before the end).">?</span>
+          <span class="tip" tabindex="0" data-tip="Modes from k★/100 up to this value. For PBH models use ~20 (scales that exit a few e-folds before the end).">?</span>
         </div>
         <div class="slider-row">
           <span class="slider-label" style="font-style:normal;font-size:0.72rem">k<sub>max</sub></span>
@@ -971,32 +749,32 @@ input[type="range"]::-webkit-slider-thumb:active {
   </aside>
 
   <!-- ── MAIN CONTENT ───────────────────────────────────── -->
-  <main class="main-content">
+  <main class="main-content" id="main">
 
     <!-- Equation bar -->
     <div class="equation-bar">
       <div class="eq-item">
-        <div class="eq-title">First slow-roll param <span class="tip" data-tip="ε(φ) = ½(V′/V)²\nMeasures steepness of V.\nInflation ends when ε=1.">?</span></div>
+        <div class="eq-title">First slow-roll param <span class="tip" tabindex="0" data-tip="ε(φ) = ½(V′/V)²\nMeasures steepness of V.\nInflation ends when ε=1.">?</span></div>
         <div class="eq-expr">ε(φ) = ½(V′/V)²</div>
       </div>
       <div class="eq-item">
-        <div class="eq-title">Second slow-roll param <span class="tip" data-tip="η(φ) = V″/V\nMeasures curvature of V.\nSlowroll: |η|≪1">?</span></div>
+        <div class="eq-title">Second slow-roll param <span class="tip" tabindex="0" data-tip="η(φ) = V″/V\nMeasures curvature of V.\nSlowroll: |η|≪1">?</span></div>
         <div class="eq-expr">η(φ) = V″/V</div>
       </div>
       <div class="eq-item">
-        <div class="eq-title">E-folds integral <span class="tip" data-tip="N(φ) = ∫ V/V′ dφ  (M_pl=1)\nNumber of e-folds of expansion.">?</span></div>
+        <div class="eq-title">E-folds integral <span class="tip" tabindex="0" data-tip="N(φ) = ∫ V/V′ dφ  (M_pl=1)\nNumber of e-folds of expansion.">?</span></div>
         <div class="eq-expr">N(φ) = ∫ V/V′ dφ</div>
       </div>
       <div class="eq-item">
-        <div class="eq-title">Spectral observables <span class="tip" data-tip="Evaluated at φ★ (N★ e-folds before end).\nPlanck 2018: n_s=0.965±0.004\nBICEP/Keck 2018: r<0.036">?</span></div>
+        <div class="eq-title">Spectral observables <span class="tip" tabindex="0" data-tip="Evaluated at φ★ (N★ e-folds before end).\nPlanck 2018: n_s=0.965±0.004\nBICEP/Keck 2018: r<0.036">?</span></div>
         <div class="eq-expr">nₛ = 1−6ε★+2η★ &nbsp; r=16ε★</div>
       </div>
       <div class="eq-item">
-        <div class="eq-title">CMB normalization <span class="tip" data-tip="𝒫ℛ = V/(24π²ε) = Aₛ = 2.1×10⁻⁹\nFixes overall scale of V.">?</span></div>
+        <div class="eq-title">CMB normalization <span class="tip" tabindex="0" data-tip="𝒫ℛ = V/(24π²ε) = Aₛ = 2.1×10⁻⁹\nFixes overall scale of V.">?</span></div>
         <div class="eq-expr">𝒫ℛ = V/(24π²ε) = Aₛ</div>
       </div>
       <div class="eq-item">
-        <div class="eq-title">Mukhanov–Sasaki <span class="tip" data-tip="u_k″ + (k² − z″/z) u_k = 0
+        <div class="eq-title">Mukhanov–Sasaki <span class="tip" tabindex="0" data-tip="u_k″ + (k² − z″/z) u_k = 0
 z = aφ̇/H · Exact quantum mode eq.
 Gives the full power spectrum without slow-roll approximation.">?</span></div>
         <div class="eq-expr">u_k″ + (k²−z″/z) u_k = 0</div>
@@ -1006,16 +784,22 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
     <!-- PLOTS -->
     <div class="plot-grid">
 
+      <div class="section-title" id="sec-slowroll">
+        <p class="eyebrow">Background</p>
+        <h2>Slow-roll dynamics.</h2>
+        <p class="sub">The potential, the slow-roll parameters, the e-fold clock and the trajectory in field space.</p>
+      </div>
+
       <!-- V(phi) -->
       <div class="plot-card">
         <div class="plot-header">
           <div>
-            <div class="plot-title">INFLATON POTENTIAL V(φ)</div>
+            <h3 class="plot-title">Inflaton potential V(φ)</h3>
             <div class="plot-desc">CMB-normalized · log scale optional</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="toggleLinLog('plotV')" title="Toggle Lin/Log">⬍</button>
-            <button class="btn-icon" onclick="expandPlot('plotV', 'INFLATON POTENTIAL V(φ)')" title="Enlarge Graph">⤢</button>
+            <button class="btn-icon" type="button" onclick="toggleLinLog('plotV')" title="Toggle Lin/Log" aria-label="Toggle Lin/Log">⬍</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotV', 'INFLATON POTENTIAL V(φ)')" title="Enlarge Graph" aria-label="Enlarge Graph">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotV" style="height:280px"></div></div>
@@ -1025,12 +809,12 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
       <div class="plot-card">
         <div class="plot-header">
           <div>
-            <div class="plot-title">SLOW-ROLL PARAMETERS ε(φ), η(φ)</div>
+            <h3 class="plot-title">Slow-roll parameters ε(φ), η(φ)</h3>
             <div class="plot-desc">Inflation requires ε,|η|≪1</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="toggleLinLog('plotSR')" title="Toggle Lin/Log">⬍</button>
-            <button class="btn-icon" onclick="expandPlot('plotSR', 'SLOW-ROLL PARAMETERS ε(φ), η(φ)')" title="Enlarge Graph">⤢</button>
+            <button class="btn-icon" type="button" onclick="toggleLinLog('plotSR')" title="Toggle Lin/Log" aria-label="Toggle Lin/Log">⬍</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotSR', 'SLOW-ROLL PARAMETERS ε(φ), η(φ)')" title="Enlarge Graph" aria-label="Enlarge Graph">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotSR" style="height:280px"></div></div>
@@ -1040,12 +824,12 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
       <div class="plot-card">
         <div class="plot-header">
           <div>
-            <div class="plot-title">NUMBER OF E-FOLDS N(φ)</div>
+            <h3 class="plot-title">Number of e-folds N(φ)</h3>
             <div class="plot-desc">Integrated from end of inflation</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="toggleLinLog('plotN')" title="Toggle Lin/Log">⬍</button>
-            <button class="btn-icon" onclick="expandPlot('plotN', 'NUMBER OF E-FOLDS N(φ)')" title="Enlarge Graph">⤢</button>
+            <button class="btn-icon" type="button" onclick="toggleLinLog('plotN')" title="Toggle Lin/Log" aria-label="Toggle Lin/Log">⬍</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotN', 'NUMBER OF E-FOLDS N(φ)')" title="Enlarge Graph" aria-label="Enlarge Graph">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotN" style="height:280px"></div></div>
@@ -1055,22 +839,28 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
       <div class="plot-card">
         <div class="plot-header">
           <div>
-            <div class="plot-title">PHASE PORTRAIT  dφ/dN vs φ</div>
+            <h3 class="plot-title">Phase portrait dφ/dN vs φ</h3>
             <div class="plot-desc">Slow-roll trajectory in field space</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="toggleLinLog('plotPhase')" title="Toggle Lin/Log">⬍</button>
-            <button class="btn-icon" onclick="expandPlot('plotPhase', 'PHASE PORTRAIT  dφ/dN vs φ')" title="Enlarge Graph">⤢</button>
+            <button class="btn-icon" type="button" onclick="toggleLinLog('plotPhase')" title="Toggle Lin/Log" aria-label="Toggle Lin/Log">⬍</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotPhase', 'PHASE PORTRAIT  dφ/dN vs φ')" title="Enlarge Graph" aria-label="Enlarge Graph">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotPhase" style="height:280px"></div></div>
+      </div>
+
+      <div class="section-title" id="sec-data">
+        <p class="eyebrow">Confronting data</p>
+        <h2>Where your model lands.</h2>
+        <p class="sub">Planck 2018 contours, the BICEP/Keck 2018 bound and the slow-roll power spectra at the CMB pivot.</p>
       </div>
 
       <!-- ns-r plane -->
       <div class="plot-card full-width">
         <div class="plot-header">
           <div>
-            <div class="plot-title">nₛ–r PLANE · PLANCK 2018 + BICEP/KECK</div>
+            <h3 class="plot-title">nₛ–r plane · Planck 2018 + BICEP/Keck</h3>
             <div class="plot-desc">68 % (filled) and 95 % (dotted) CL · reference models for N★ = 50–60 (○ N=50, ● N=60)</div>
           </div>
           <div class="plot-controls">
@@ -1078,7 +868,7 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
             <span class="chip on" data-set="bk14" onclick="toggleNsrSet('bk14')"><i style="background:#e05040"></i>+BK14</span>
             <span class="chip on" data-set="bao" onclick="toggleNsrSet('bao')"><i style="background:#4090e0"></i>+BK14+BAO</span>
             <span class="chip" id="nsrLogBtn" onclick="toggleNsrLog()">log r</span>
-            <button class="btn-icon" onclick="expandPlot('plotNsR', 'nₛ–r PLANE')" title="Enlarge Graph">⤢</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotNsR', 'nₛ–r PLANE')" title="Enlarge Graph" aria-label="Enlarge Graph">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotNsR" style="height:430px"></div></div>
@@ -1087,35 +877,48 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
           <span>◆ ✚ ★ your model, slow roll (N = 50 / 55 / 60) · ◯ exact MS (when enabled)</span>
         </div>
       </div>
-      </div>
 
       <!-- Power spectra -->
       <div class="plot-card full-width">
         <div class="plot-header">
           <div>
-            <div class="plot-title">PRIMORDIAL POWER SPECTRA</div>
+            <h3 class="plot-title">Primordial power spectra (slow roll)</h3>
             <div class="plot-desc">CMB-normalized scalar 𝒫ℛ and tensor 𝒫T vs e-folds N</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="toggleLinLog('plotPS')" title="Toggle Lin/Log">⬍</button>
-            <button class="btn-icon" onclick="expandPlot('plotPS', 'PRIMORDIAL POWER SPECTRA')" title="Enlarge Graph">⤢</button>
+            <button class="btn-icon" type="button" onclick="toggleLinLog('plotPS')" title="Toggle Lin/Log" aria-label="Toggle Lin/Log">⬍</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotPS', 'PRIMORDIAL POWER SPECTRA')" title="Enlarge Graph" aria-label="Enlarge Graph">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotPS" style="height:260px"></div></div>
       </div>
 
 
+      <div class="section-title" id="sec-ms">
+        <p class="eyebrow">Beyond slow roll</p>
+        <h2>The exact quantum spectrum.</h2>
+        <p class="sub">Mukhanov–Sasaki modes on the exact background, then the primordial black holes and gravitational waves they imply.</p>
+      </div>
+
+      <div class="ms-empty" id="msEmpty">
+        <div>
+          <h3>Run the Mukhanov–Sasaki solver</h3>
+          <p>Integrates every k-mode exactly, then computes f<sub>PBH</sub>(M) and Ω<sub>GW</sub>h²(f). Takes about 2–5 s in your browser.</p>
+        </div>
+        <button class="btn-pill primary" type="button" onclick="heroRunMS()">Run exact solver</button>
+      </div>
+
       <!-- MS power spectrum -->
       <div class="plot-card full-width" id="msPSCard" style="display:none">
         <div class="plot-header">
           <div>
-            <div class="plot-title">MUKHANOV–SASAKI POWER SPECTRUM</div>
+            <h3 class="plot-title">Mukhanov–Sasaki power spectrum</h3>
             <div class="plot-desc">Exact quantum solution vs slow-roll approximation</div>
           </div>
           <div class="plot-controls">
             <div id="msStatus" style="font-size:0.7rem;color:var(--text-dim);margin-right:8px"></div>
-            <button class="btn-icon" onclick="toggleLinLog('plotMSPS')" title="Toggle Lin/Log">⬍</button>
-            <button class="btn-icon" onclick="expandPlot('plotMSPS', 'MUKHANOV–SASAKI POWER SPECTRUM')" title="Enlarge Graph">⤢</button>
+            <button class="btn-icon" type="button" onclick="toggleLinLog('plotMSPS')" title="Toggle Lin/Log" aria-label="Toggle Lin/Log">⬍</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotMSPS', 'MUKHANOV–SASAKI POWER SPECTRUM')" title="Enlarge Graph" aria-label="Enlarge Graph">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotMSPS" style="height:300px"></div></div>
@@ -1135,11 +938,11 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
       <div class="plot-card" id="msErrorCard" style="display:none">
         <div class="plot-header">
           <div>
-            <div class="plot-title">RELATIVE ERROR: MS vs SR</div>
+            <h3 class="plot-title">Exact vs slow-roll error</h3>
             <div class="plot-desc">exact MS vs slow-roll formula V/(24π²ε_V) at horizon crossing</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="expandPlot('plotMSError', 'RELATIVE ERROR')" title="Enlarge">⤢</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotMSError', 'RELATIVE ERROR')" title="Enlarge" aria-label="Enlarge">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotMSError" style="height:250px"></div></div>
@@ -1149,11 +952,11 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
       <div class="plot-card" id="msModeCard" style="display:none">
         <div class="plot-header">
           <div>
-            <div class="plot-title">MODE EVOLUTION |u_k(N)|</div>
+            <h3 class="plot-title">Mode evolution</h3>
             <div class="plot-desc">Oscillation → freeze-out for pivot k★ and k=10k★</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="expandPlot('plotMSMode', 'MODE EVOLUTION')" title="Enlarge">⤢</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotMSMode', 'MODE EVOLUTION')" title="Enlarge" aria-label="Enlarge">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotMSMode" style="height:250px"></div></div>
@@ -1163,12 +966,12 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
       <div class="plot-card full-width" id="msNsRunCard" style="display:none">
         <div class="plot-header">
           <div>
-            <div class="plot-title">RUNNING SPECTRAL INDEX nₛ(k) = 1 + d ln 𝒫ℛ / d ln k</div>
+            <h3 class="plot-title">Running spectral index nₛ(k)</h3>
             <div class="plot-desc">Local tilt of the MS power spectrum — reveals scale-dependence beyond a power law</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="toggleLinLog('plotMSNsRun')" title="Toggle axis">⬍</button>
-            <button class="btn-icon" onclick="expandPlot('plotMSNsRun', 'RUNNING SPECTRAL INDEX')" title="Enlarge">⤢</button>
+            <button class="btn-icon" type="button" onclick="toggleLinLog('plotMSNsRun')" title="Toggle axis" aria-label="Toggle axis">⬍</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotMSNsRun', 'RUNNING SPECTRAL INDEX')" title="Enlarge" aria-label="Enlarge">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotMSNsRun" style="height:240px"></div></div>
@@ -1183,12 +986,12 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
       <div class="plot-card full-width" id="pbhCard" style="display:none">
         <div class="plot-header">
           <div>
-            <div class="plot-title">PRIMORDIAL BLACK HOLES FROM THE MS SPECTRUM</div>
+            <h3 class="plot-title">Primordial black holes</h3>
             <div class="plot-desc" id="pbhStatus">𝒫ℛ(k) vs existing limits · f_PBH(M) vs existing limits</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="expandPlot('plotPBHps', 'CURVATURE POWER SPECTRUM')" title="Enlarge">⤢</button>
-            <button class="btn-icon" onclick="expandPlot('plotPBHf', 'PBH ABUNDANCE')" title="Enlarge">⤢</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotPBHps', 'CURVATURE POWER SPECTRUM')" title="Enlarge" aria-label="Enlarge">⤢</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotPBHf', 'PBH ABUNDANCE')" title="Enlarge" aria-label="Enlarge">⤢</button>
           </div>
         </div>
         <div class="plot-body" style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
@@ -1206,11 +1009,11 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
       <div class="plot-card full-width" id="gwCard" style="display:none">
         <div class="plot-header">
           <div>
-            <div class="plot-title">SCALAR-INDUCED GRAVITATIONAL WAVES  Ω_GW h²(f)</div>
+            <h3 class="plot-title">Scalar-induced gravitational waves Ω_GW h²(f)</h3>
             <div class="plot-desc" id="gwStatus">Kohri–Terada RD kernel, Ω_GW h² = 1.6×10⁻⁵ Ω_GW(η_c), f = 1.546×10⁻¹⁵ Hz (k / Mpc⁻¹)</div>
           </div>
           <div class="plot-controls">
-            <button class="btn-icon" onclick="expandPlot('plotGW', 'INDUCED GW SPECTRUM')" title="Enlarge">⤢</button>
+            <button class="btn-icon" type="button" onclick="expandPlot('plotGW', 'INDUCED GW SPECTRUM')" title="Enlarge" aria-label="Enlarge">⤢</button>
           </div>
         </div>
         <div class="plot-body"><div id="plotGW" style="height:330px"></div></div>
@@ -1219,8 +1022,8 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
     </div>
 
     <!-- INFO SECTION -->
-    <div class="info-panel">
-      <h2>▸ INFLATION — THEORY PRIMER</h2>
+    <section class="info-panel" id="primer" aria-labelledby="primerTitle">
+      <h2 id="primerTitle">The physics, in brief.</h2>
       <div class="info-cols">
         <div class="info-block">
           <h3>Cosmic Inflation</h3>
@@ -1251,10 +1054,15 @@ Gives the full power spectrum without slow-roll approximation.">?</span></div>
           <p style="margin-top:6px">PBHs: <code>σ = (4/9)√𝒫ℛ</code>, <code>β = erfc(δc/√2σ)</code> (Press–Schechter, δc = 0.414) and <code>f(M) ∝ β (M☉/M)^½</code>; induced GWs from the second-order kernel in radiation domination. The PBH bump preset is fine-tuned to 1 part in ~10⁵ below the amplitude that traps the field.</p>
         </div>
       </div>
-    </div>
+    </section>
 
   </main>
 </div>
+
+<footer class="site-footer">
+  <span>Inflation Explorer · reduced Planck units (M<sub>pl</sub> = 1)</span>
+  <span>Contours: Planck 2018 X, digitised by K. Demirel · Limits: github.com/ouseph444/multimodal-pbh-gamma</span>
+</footer>
 
 <!-- ============================================================
      JAVASCRIPT — PHYSICS ENGINE + UI LOGIC + PLOTTING
@@ -1304,9 +1112,12 @@ function toggleNsrLog() {
 
 // ── theme-aware plot colours ─────────────────────────────────
 const PLOT_THEMES = {
-  dark:    { bg:"rgba(12,16,20,1)", font:"#7a9aaa", tick:"#5a7080", grid:"#15232d", zero:"#1c3040", leg:"rgba(12,16,20,0.8)", ann:"rgba(12,16,20,0.8)" },
-  light:   { bg:"#ffffff",          font:"#3d4f5c", tick:"#5a7080", grid:"#e4ebf0", zero:"#c8d4dd", leg:"rgba(255,255,255,0.85)", ann:"rgba(255,255,255,0.85)" },
-  classic: { bg:"#ffffff",          font:"#222222", tick:"#333333", grid:"#e6e6e6", zero:"#bbbbbb", leg:"rgba(255,255,255,0.9)", ann:"rgba(255,255,255,0.9)" },
+  light:   { bg:"#ffffff", font:"#3a3a3c", tick:"#6e6e73", grid:"#ececf0", zero:"#d2d2d7", leg:"rgba(255,255,255,0.92)", ann:"rgba(255,255,255,0.92)",
+             pal:{ amber:"#c45a00", cyan:"#0a7ea4", green:"#1e8e3e", red:"#d70015", purple:"#8944ab", blue:"#0066cc", orange:"#d9480f", pink:"#c4256b" } },
+  dark:    { bg:"#1c1c1e", font:"#d1d1d6", tick:"#a1a1a6", grid:"#2c2c2e", zero:"#3a3a3c", leg:"rgba(28,28,30,0.92)", ann:"rgba(28,28,30,0.92)",
+             pal:{ amber:"#ff9f0a", cyan:"#64d2ff", green:"#30d158", red:"#ff453a", purple:"#bf5af2", blue:"#0a84ff", orange:"#ff8a3d", pink:"#ff375f" } },
+  classic: { bg:"#ffffff", font:"#000000", tick:"#222222", grid:"#e6e6e6", zero:"#bbbbbb", leg:"rgba(255,255,255,0.95)", ann:"rgba(255,255,255,0.95)",
+             pal:{ amber:"#a34700", cyan:"#005a73", green:"#14632a", red:"#a3101f", purple:"#6b2d8c", blue:"#0050a0", orange:"#b03a00", pink:"#9c1450" } },
 };
 function applyPlotTheme(name) {
   const t = PLOT_THEMES[name] || PLOT_THEMES.dark;
@@ -1314,6 +1125,7 @@ function applyPlotTheme(name) {
   for (const ax of [PLT.xaxis, PLT.yaxis]) { ax.gridcolor = t.grid; ax.zerolinecolor = t.zero; ax.linecolor = t.zero; ax.tickfont.color = t.tick; }
   PLT.legend.bgcolor = t.leg; PLT.legend.bordercolor = t.zero; PLT.legend.font.color = t.font;
   PLT.annBg = t.ann;
+  Object.assign(COLORS, t.pal);
   document.querySelectorAll(".js-plotly-plot").forEach(gd => {
     try { Plotly.relayout(gd, { plot_bgcolor:t.bg, "font.color":t.font,
       "xaxis.gridcolor":t.grid, "yaxis.gridcolor":t.grid, "xaxis.tickfont.color":t.tick, "yaxis.tickfont.color":t.tick,
@@ -1505,9 +1317,13 @@ function extractParams(exprStr) {
 }
 
 // ── UI AND MODAL LOGIC ────────────────────────────────────────
+let currentTheme = "light";
 function changeTheme() {
   const t = document.getElementById("themeSelect").value;
-  document.body.className = t === "dark" ? "" : "theme-" + t;
+  currentTheme = t;
+  document.body.className = t === "light" ? "" : "theme-" + t;
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = t === "dark" ? "#000000" : "#f5f5f7";
+  try { localStorage.setItem("ie-theme", t); } catch (e) {}
   applyPlotTheme(t);
   // Note: Plotly doesn't automatically restyle on CSS variable change 
   // without a full re-render, but for our lightweight approach, the main UI updates.
@@ -1549,7 +1365,7 @@ function expandPlot(plotId, title) {
   const origPlot = document.getElementById(plotId);
   if (origPlot && origPlot.data && origPlot.layout) {
     const layout = JSON.parse(JSON.stringify(origPlot.layout));
-    layout.title = { text: title || "Enlarged Plot", font: { color: "#7a9aaa", size: 16 } };
+    layout.title = { text: title || "Enlarged plot", font: { color: PLT.font.color, size: 17 }, x: 0.02 };
     layout.margin = { l: 60, r: 40, t: 60, b: 60 };
     Plotly.newPlot(container, origPlot.data, layout, PLOTLY_CONFIG);
   }
@@ -1664,13 +1480,12 @@ async function buildPdfReport(plots) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const W = 210, M = 15, CW = W - 2*M;
-  const amber = [216, 128, 0], ink = [34, 34, 34], grey = [110, 120, 130], line = [210, 216, 222];
+  const amber = [0, 102, 204], ink = [29, 29, 31], grey = [110, 120, 130], line = [210, 216, 222];
 
   // ── page 1: summary ──
-  doc.setFillColor(15, 22, 29); doc.rect(0, 0, W, 30, "F");
-  doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(232, 160, 32); doc.text("INFLATION", M, 17);
-  doc.setTextColor(32, 192, 208); doc.text("LAB", M + doc.getTextWidth("INFLATION"), 17);
-  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(200, 216, 224);
+  doc.setFillColor(29, 29, 31); doc.rect(0, 0, W, 30, "F");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(20); doc.setTextColor(255, 255, 255); doc.text("Inflation Explorer", M, 17);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(210, 210, 215);
   doc.text("Slow-roll, Mukhanov-Sasaki, PBH & induced-GW report  |  M_pl = 1", M, 24);
   doc.text(new Date().toLocaleString(), W - M, 24, { align: "right" });
 
@@ -2190,31 +2005,31 @@ function setObs(key, val, ok, sub) {
 // ── PLOTLY DARK THEME ─────────────────────────────────────────
 const PLT = {
   paper_bgcolor: "rgba(0,0,0,0)",
-  plot_bgcolor:  "rgba(12,16,20,1)",
-  font: { family: "'Share Tech Mono', monospace", color: "#7a9aaa", size: 11 },
+  plot_bgcolor:  "#ffffff",
+  font: { family: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif", color: "#3a3a3c", size: 12 },
   xaxis: {
-    gridcolor: "#15232d", zerolinecolor: "#1c3040", linecolor: "#1c3040",
-    tickfont: { family: "'Share Tech Mono', monospace", color: "#5a7080" },
+    gridcolor: "#ececf0", zerolinecolor: "#d2d2d7", linecolor: "#d2d2d7",
+    tickfont: { family: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif", color: "#6e6e73" },
   },
   yaxis: {
-    gridcolor: "#15232d", zerolinecolor: "#1c3040", linecolor: "#1c3040",
-    tickfont: { family: "'Share Tech Mono', monospace", color: "#5a7080" },
+    gridcolor: "#ececf0", zerolinecolor: "#d2d2d7", linecolor: "#d2d2d7",
+    tickfont: { family: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif", color: "#6e6e73" },
   },
-  legend: { bgcolor: "rgba(12,16,20,0.8)", bordercolor: "#1c3040", borderwidth: 1, font: {color:"#7a9aaa"} },
-  annBg: "rgba(12,16,20,0.8)",
+  legend: { bgcolor: "rgba(255,255,255,0.92)", bordercolor: "#d2d2d7", borderwidth: 0, font: {color:"#3a3a3c"} },
+  annBg: "rgba(255,255,255,0.92)",
   margin: { l: 54, r: 20, t: 20, b: 44 },
   hovermode: "closest",
 };
 
 const COLORS = {
-  amber:  "#e8a020",
-  cyan:   "#20c0d0",
-  green:  "#30d080",
-  red:    "#e05040",
-  purple: "#9060d0",
-  blue:   "#4090e0",
-  orange: "#f07030",
-  pink:   "#d04080",
+  amber:  "#c45a00",
+  cyan:   "#0a7ea4",
+  green:  "#1e8e3e",
+  red:    "#d70015",
+  purple: "#8944ab",
+  blue:   "#0066cc",
+  orange: "#d9480f",
+  pink:   "#c4256b",
 };
 
 const PLOTLY_CONFIG = { responsive: true, displayModeBar: false };
@@ -2372,7 +2187,7 @@ function updatePlots() {
       xaxis: { ...PLT.xaxis, title:{text:"φ / Mₚₗ", font:{color:PLT.font.color,size:11}} },
       yaxis: { ...PLT.yaxis, title:{text:"dφ/dN", font:{color:PLT.font.color,size:11}} },
       shapes: [{ type:"line", x0:phiArr[0], x1:phiArr[phiArr.length-1], y0:0, y1:0,
-        line:{color:"#1c3040", width:1} }],
+        line:{color:PLT.xaxis.zerolinecolor, width:1} }],
     }, PLOTLY_CONFIG);
   }
 
@@ -2417,7 +2232,7 @@ function updatePlots() {
       traces.push({ x:[p.ns], y:[logR ? Math.max(p.r, rFloor) : p.r], type:"scatter", mode:"markers",
         name:`Your model (SR) N=${Ns}`,
         marker:{ size: parseInt(Ns)===state.Nstar ? 17 : 12, color:cfg.col, symbol:cfg.sym,
-                 line:{color:PLT.font.color === "#7a9aaa" ? "white" : "#222", width:1.2},
+                 line:{color:currentTheme === "dark" ? "white" : "#1d1d1f", width:1.2},
                  opacity: parseInt(Ns)===state.Nstar ? 1 : 0.55 },
         hovertemplate:`slow roll, N=${Ns}<br>nₛ=%{x:.5f}<br>r=%{y:.5f}<extra></extra>` });
     });
@@ -2613,9 +2428,22 @@ function init() {
   const preset = PRESETS["quadratic"];
   document.getElementById("latexDisplay").textContent = preset.latex;
 
+  let saved = "light";
+  try { saved = localStorage.getItem("ie-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) {}
+  document.getElementById("themeSelect").value = saved;
+  currentTheme = saved;
+  document.body.className = saved === "light" ? "" : "theme-" + saved;
+  applyPlotTheme(saved);
   initPlots();
   buildParamPanel();
   scheduleUpdate();
+}
+
+function heroRunMS() {
+  const cb = document.getElementById("enableMS");
+  if (!cb.checked) { cb.checked = true; onMSToggle(); }
+  const target = document.getElementById("sec-ms");
+  if (target) target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 
 window.addEventListener("load", init);
@@ -2657,6 +2485,7 @@ function onMSToggle() {
   ["msPanel","msPSCard","msErrorCard","msModeCard","msNsRunCard","pbhCard","gwCard"].forEach(id => {
     const e = document.getElementById(id); if (e) e.style.display = enabled ? "" : "none";
   });
+  const empty = document.getElementById("msEmpty"); if (empty) empty.style.display = enabled ? "none" : "";
   if (enabled) scheduleMS();
   else { msResult = null; updateMSObservables(null); }
 }
@@ -3131,15 +2960,15 @@ function closedUpper(x, y, top) { return [[...x, x[x.length-1], x[0]], [...y, to
 
 function updatePBHPlot() {
   if (!msResult) return;
-  const grey = "rgb(110,130,150)", purple = "rgb(150,100,210)";
+  const grey = "rgb(134,134,139)", purple = COLORS.purple;
   // ── P_R(k) in physical units with existing limits
   const psTr = [];
   ["L_U","PL_U","FIRAS","PTA"].forEach(n => { const c = CONSTRAINTS.ps[n]; if (!c) return;
     const [x,y] = closedUpper(c[0], c[1], 10);
-    psTr.push({ x, y, type:"scatter", mode:"lines", fill:"toself", fillcolor:"rgba(110,130,150,0.22)", line:{color:grey,width:1}, name:n, hoverinfo:"name", showlegend:false }); });
+    psTr.push({ x, y, type:"scatter", mode:"lines", fill:"toself", fillcolor:"rgba(142,142,147,0.22)", line:{color:grey,width:1}, name:n, hoverinfo:"name", showlegend:false }); });
   ["L_L","PL_L"].forEach(n => { const c = CONSTRAINTS.ps[n]; if (!c) return;
     const [x,y] = closedUpper(c[0], c[1], 1e-12);
-    psTr.push({ x, y, type:"scatter", mode:"lines", fill:"toself", fillcolor:"rgba(110,130,150,0.22)", line:{color:grey,width:1}, name:n, hoverinfo:"name", showlegend:false }); });
+    psTr.push({ x, y, type:"scatter", mode:"lines", fill:"toself", fillcolor:"rgba(142,142,147,0.22)", line:{color:grey,width:1}, name:n, hoverinfo:"name", showlegend:false }); });
   ["SKA","PIXIE","BBO","LISA","ET"].forEach(n => { const c = CONSTRAINTS.ps[n]; if (!c) return;
     psTr.push({ x:c[0], y:c[1], type:"scatter", mode:"lines", line:{color:purple,width:1.3,dash:"dot"}, name:n+" (future)", hoverinfo:"name", showlegend:false }); });
   { const c = CONSTRAINTS.ps["PBHDM"]; if (c) psTr.push({ x:c[0], y:c[1], type:"scatter", mode:"lines", line:{color:COLORS.red,width:1.2,dash:"dash"}, name:"PBH bound", hoverinfo:"name", showlegend:false }); }
@@ -3149,14 +2978,14 @@ function updatePBHPlot() {
     xaxis:{...PLT.xaxis,title:{text:"k  [Mpc⁻¹]"},type:"log",range:[-4.5,19],exponentformat:"power",dtick:2},
     yaxis:{...PLT.yaxis,title:{text:"𝒫ℛ(k)"},type:"log",range:[-10.5,0],exponentformat:"power"},
     annotations:[["Planck",3e-3,3e-8],["Lyα",1,3e-8],["FIRAS",30,3e-3],["PTA",1e7,2e-2],["μ-dist. (PIXIE)",50,3e-7],["LISA",1e12,3e-3],["ET",1e16,1e-3]]
-      .map(([t,x,y]) => ({x:Math.log10(x),y:Math.log10(y),text:t,showarrow:false,font:{size:9,color:"#8aa"}})) }, PLOTLY_CONFIG);
+      .map(([t,x,y]) => ({x:Math.log10(x),y:Math.log10(y),text:t,showarrow:false,font:{size:10,color:PLT.font.color}})) }, PLOTLY_CONFIG);
 
   // ── f_PBH(M)
   const fTr = [];
   const fl = [["EGg","EG γ"],["Femto","Femto"],["HSC","HSC"],["EROS1","EROS"],["EROS2","EROS"],["WD","WD"],["GW","LVK"],["UFD","UFD"],["XRY","X-ray"],["Radio","Radio"],["CMB","CMB"]];
   fl.forEach(([n,l]) => { const c = CONSTRAINTS.fpbh[n]; if (!c) return;
     const [x,y] = closedUpper(c[0], c[1], 10);
-    fTr.push({ x, y, type:"scatter", mode:"lines", fill:"toself", fillcolor:"rgba(110,130,150,0.22)", line:{color:grey,width:1}, name:l, hoverinfo:"name", showlegend:false }); });
+    fTr.push({ x, y, type:"scatter", mode:"lines", fill:"toself", fillcolor:"rgba(142,142,147,0.22)", line:{color:grey,width:1}, name:l, hoverinfo:"name", showlegend:false }); });
   const sel = msResult.Mgrid.map((_, i) => i).filter(i => msResult.fgrid[i] > 1e-12);
   fTr.push({ x:sel.map(i=>msResult.Mgrid[i]), y:sel.map(i=>msResult.fgrid[i]), type:"scatter", mode:"lines", name:"f_PBH(M)",
              line:{color:COLORS.cyan,width:2.5}, hovertemplate:"M=%{x:.3e} g<br>f=%{y:.3e}<extra></extra>" });
@@ -3173,7 +3002,7 @@ function updatePBHPlot() {
 function updateGWPlot() {
   const traces = [];
   const det = [["LISA1","LISA"],["DECIGO_GW","DECIGO"],["BBO_GW","BBO"],["ET","ET"],["CE","CE"],["HLVK","LVK"],["SKA1","SKA"],["THEIA","THEIA"],["Mu","μAres"]];
-  const pal = ["#9060d0","#d04080","#4090e0","#e05040","#f07030","#30d080","#e8a020","#20c0d0","#a0a0a0"];
+  const pal = [COLORS.purple, COLORS.pink, COLORS.blue, COLORS.red, COLORS.orange, COLORS.green, COLORS.amber, COLORS.cyan, "#8e8e93"];
   det.forEach(([n,l],i) => { const c = CONSTRAINTS.gw[n]; if (!c) return;
     traces.push({ x:c[0], y:c[1], type:"scatter", mode:"lines", line:{color:pal[i],width:1.2,dash:"dot"}, name:l, hoverinfo:"name" }); });
   { const c = CONSTRAINTS.gw["NanGrav"]; if (c) traces.push({ x:c[0], y:c[1], type:"scatter", mode:"markers", marker:{size:4,color:"#888"}, name:"NANOGrav 15yr", hoverinfo:"name" }); }
@@ -3227,6 +3056,59 @@ function scheduleUpdate() {
 // (syncManual and syncSlider already exist — they handle msNk and msX0 too)
 
 
+</script>
+<script src="https://cdn.jsdelivr.net/npm/motion@11.18.2/dist/motion.js"></script>
+<script>
+(function () {
+  "use strict";
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const M = window.Motion;
+  const ease = [0.16, 1, 0.3, 1];
+  const heroEls = Array.from(document.querySelectorAll("[data-hero]"));
+  const revealEls = Array.from(document.querySelectorAll(".equation-bar, .section-title, .ms-empty, .plot-card, .info-panel, .sidebar .section-body"));
+
+  // nav: highlight the section in view
+  const links = Array.from(document.querySelectorAll(".nav-links a"));
+  const targets = links.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+  if ("IntersectionObserver" in window) {
+    const navIO = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        links.forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + en.target.id ? "true" : "false"));
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    targets.forEach(t => navIO.observe(t));
+  }
+  if (reduce) return;
+
+  const clearFx = el => { el.style.filter = "none"; el.style.transform = "none"; el.style.willChange = "auto"; };
+  if (M && M.animate && M.inView) {
+    heroEls.forEach(el => { el.style.opacity = "0"; });
+    M.animate(heroEls, { opacity: [0, 1], y: [18, 0], filter: ["blur(8px)", "blur(0px)"] },
+              { duration: 0.9, ease, delay: M.stagger(0.09, { startDelay: 0.05 }) })
+      .then(() => heroEls.forEach(clearFx));
+    revealEls.forEach(el => { el.style.opacity = "0"; el.style.willChange = "opacity, transform, filter"; });
+    M.inView(revealEls, (info) => {
+      const el = info.target || info;
+      const grid = el.parentElement;
+      const col = (grid && grid.classList.contains("plot-grid") && !el.classList.contains("full-width")
+                   && el.getBoundingClientRect().left > grid.getBoundingClientRect().left + grid.clientWidth / 3) ? 1 : 0;
+      M.animate(el, { opacity: [0, 1], y: [24, 0], filter: ["blur(6px)", "blur(0px)"] },
+                { type: "spring", bounce: 0.1, visualDuration: 0.6, delay: col * 0.08 })
+        .then(() => clearFx(el));
+    }, { amount: 0.12, margin: "0px 0px -6% 0px" });
+    return;
+  }
+  // fallback without Motion: CSS transitions driven by IntersectionObserver
+  if (!("IntersectionObserver" in window)) return;
+  heroEls.forEach((el, i) => { el.classList.add("reveal"); el.style.transitionDelay = (0.05 + i * 0.09) + "s"; });
+  requestAnimationFrame(() => requestAnimationFrame(() => heroEls.forEach(el => el.classList.add("in"))));
+  revealEls.forEach(el => el.classList.add("reveal"));
+  const io = new IntersectionObserver(entries => entries.forEach(en => {
+    if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+  }), { threshold: 0.12 });
+  revealEls.forEach(el => io.observe(el));
+})();
 </script>
 </body>
 </html>
